@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf9f5">
+  <meta name="description" content="Read illustrated beginner Hebrew stories with instant English translations and transliterations for every word and sentence.">
+  <title>Hebrew Story Library · Alephbetical</title>
+  <link rel="icon" href="./assets/book.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./assets/stories.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="glyph-book" viewBox="0 0 24 24"><path d="M12 6.3c-2.8-2-6-2.8-9-2v14c3-.8 6.2 0 9 2 2.8-2 6-2.8 9-2v-14c-3-.8-6.2 0-9 2Zm0 0v14"/></symbol>
+    <symbol id="glyph-shelf" viewBox="0 0 24 24"><rect x="3" y="4" width="4" height="16" rx=".8"/><rect x="8" y="4" width="4" height="16" rx=".8"/><path d="m14 5 4-1 4 15-4 1zM4 16h2m3 0h2"/></symbol>
+    <symbol id="glyph-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+    <symbol id="glyph-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="glyph-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.7 9.3a2.4 2.4 0 0 1 4.7.7c0 1.9-2.4 2.1-2.4 4m0 2.5h.01"/></symbol>
+    <symbol id="glyph-search-icon" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="glyph-bookmark" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></symbol>
+    <symbol id="glyph-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="glyph-page" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM14 3v5h5"/></symbol>
+    <symbol id="glyph-external" viewBox="0 0 24 24"><path d="M13 4h7v7m0-7-10 10M10 6H5v13h13v-5"/></symbol>
+    <symbol id="glyph-type" viewBox="0 0 24 24"><path d="M3 6h12M9 6v13m7-10h6m-3 0v10"/></symbol>
+    <symbol id="glyph-lines" viewBox="0 0 24 24"><path d="M3 6h17M3 12h13M3 18h17"/></symbol>
+  </svg>
+  <a href="#main" class="skip">Skip to content</a>
+  <header class="masthead">
+    <div class="shell mast-inner">
+      <a class="wordmark" href="#library" aria-label="Alephbetical story library">
+        <img src="./assets/book.svg" alt="" width="39" height="40">
+        <span>Alephbetical</span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a class="nav-item current" href="#library"><svg class="icon"><use href="#glyph-shelf"/></svg><span>Story library</span></a>
+        <button class="nav-item" type="button" data-info="guide"><svg class="icon"><use href="#glyph-help"/></svg><span>Reading guide</span></button>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="shell" tabindex="-1">
+    <section id="library" aria-labelledby="library-title">
+      <div class="intro">
+        <h1 id="library-title" tabindex="-1">Hebrew story library</h1>
+        <p>Illustrated stories for beginners. Tap a Hebrew word or sentence to see its English meaning.</p>
+      </div>
+      <article class="feature">
+        <div class="feature-copy">
+          <div class="eyebrow"><svg class="icon"><use href="#glyph-bookmark"/></svg> Featured story</div>
+          <h2>Wild Cats!</h2>
+          <p class="featured-he" lang="he" dir="rtl">חתולי בר!</p>
+          <p class="blurb">Meet the striped, spotted, and shaggy wild cats of India through the eyes of one little house cat.</p>
+          <a class="primary" href="#read/wild-cats/1">Read story <svg class="icon"><use href="#glyph-arrow"/></svg></a>
+        </div>
+        <div class="feature-art"><img src="./assets/wild-cats/tiger.webp" alt="A small black-and-white cat looks up at a striped tiger under a tree." fetchpriority="high"></div>
+      </article>
+      <section class="collection" aria-labelledby="collection-title">
+        <div class="collection-head">
+          <div class="collection-title"><h2 id="collection-title">The collection</h2><span id="count" aria-live="polite"></span></div>
+          <label class="search-box"><svg class="icon"><use href="#glyph-search-icon"/></svg><input type="search" id="search" aria-label="Search stories by English or Hebrew title" placeholder="Search stories" dir="auto" autocomplete="off"></label>
+        </div>
+        <div class="shelf" id="shelf"></div>
+        <div id="empty" hidden><p>No stories match your search.</p><button class="text-button" id="clear-search" type="button">Clear search</button></div>
+      </section>
+    </section>
+    <section id="reader" hidden aria-labelledby="story-title">
+      <a class="back-link" href="#library"><svg class="icon reverse"><use href="#glyph-arrow"/></svg> All stories</a>
+      <div class="reader-heading">
+        <div><h1 id="story-title" tabindex="-1"></h1><p id="story-he" class="book-he" dir="rtl" lang="he"></p></div>
+        <button type="button" class="outline" data-info="credits">Story credits</button>
+      </div>
+      <div class="workspace" id="workspace">
+        <section class="book-view" aria-label="Illustrated story page">
+          <div class="paper-mat">
+            <div class="paper" id="paper">
+              <img id="page-art" alt="">
+              <div id="hotspots" aria-hidden="true"></div>
+            </div>
+          </div>
+          <div class="pagination">
+            <button id="prev" type="button" class="page-step"><svg class="icon reverse"><use href="#glyph-chevron"/></svg> Previous</button>
+            <label class="page-picker"><span class="sr-only">Go to page</span><select id="page-number"></select><svg class="icon down"><use href="#glyph-chevron"/></svg></label>
+            <button id="next" type="button" class="page-step">Next <svg class="icon"><use href="#glyph-chevron"/></svg></button>
+          </div>
+        </section>
+        <aside class="practice" aria-labelledby="practice-title">
+          <h2 id="practice-title">Reading tools</h2>
+          <div class="modes" role="group" aria-label="Translation mode">
+            <button id="word-mode" type="button" aria-pressed="true"><svg class="icon"><use href="#glyph-type"/></svg> Words</button>
+            <button id="line-mode" type="button" aria-pressed="false"><svg class="icon"><use href="#glyph-lines"/></svg> Sentences</button>
+          </div>
+          <p id="prompt"></p>
+          <div id="transcript" lang="he" dir="rtl"></div>
+        </aside>
+      </div>
+      <p aria-live="polite" class="sr-only" id="page-status"></p>
+    </section>
+    <noscript>This reader uses JavaScript for its prebuilt translations. <a href="./PDF/103628-hatuley-bar/103628-hatuley-bar.pdf">Open the original Wild Cats! PDF</a>.</noscript>
+  </main>
+  <footer><div class="shell footer-inner"><span>Stories from <a href="https://storyweaver.org.in/">StoryWeaver</a></span><button class="text-button" type="button" data-info="all-credits">Credits and licenses</button></div></footer>
+  <section id="lookup" role="dialog" aria-labelledby="lookup-he" aria-describedby="lookup-reading lookup-en" hidden>
+    <div class="popup-head"><span class="eyebrow" id="lookup-kind"></span><button id="dismiss-lookup" class="icon-button" aria-label="Close translation" type="button"><svg class="icon"><use href="#glyph-close"/></svg></button></div>
+    <h2 id="lookup-he" dir="rtl" lang="he"></h2>
+    <dl><dt>Transliteration</dt><dd id="lookup-reading"></dd><dt>English</dt><dd id="lookup-en"></dd></dl>
+  </section>
+  <dialog id="info" aria-labelledby="info-title">
+    <div class="modal-top"><h2 id="info-title"></h2><button id="close-info" class="icon-button" type="button" aria-label="Close dialog" autofocus><svg class="icon"><use href="#glyph-close"/></svg></button></div>
+    <div id="info-body"></div>
+  </dialog>
+</body>
+</html>
