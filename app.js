@@ -98,13 +98,11 @@ function route() {
   currentPage = Math.max(1, Math.min(Number(requested) || 1, book.pages.length));
   if (location.hash !== bookLink(book, currentPage)) history.replaceState(null, "", bookLink(book, currentPage));
   if (book !== previousBook) {
-    byId("story-title").textContent = book.en;
+    byId("story-en").textContent = book.en;
     byId("story-he").textContent = book.he;
     byId("page-number").replaceChildren(...book.pages.map((_, index) =>
-      new Option("Page " + (index + 1) + " of " + book.pages.length, index + 1)));
-    const ratio = book.size[0] / book.size[1];
-    byId("paper").style.setProperty("--page-ratio", ratio);
-    byId("paper").style.setProperty("--paper-width", "max(" + 425 * ratio + "px, " + 64 * ratio + "vh)");
+      new Option((index + 1) + " / " + book.pages.length, index + 1)));
+    byId("reader").style.setProperty("--page-ratio", book.size[0] / book.size[1]);
     byId("story-title").focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
@@ -118,7 +116,7 @@ function route() {
   const status = book.en + " · Page " + currentPage + " of " + book.pages.length;
   document.title = status + " · Alephbetical";
   byId("page-status").textContent = status;
-  renderTools();
+  renderHotspots();
   if (previousBook === book && byId("workspace").getBoundingClientRect().top < -20) {
     byId("workspace").scrollIntoView({ block: "start" });
   }
@@ -130,23 +128,14 @@ function goToPage(number) {
   }
 }
 
-function lookupButton(sentenceIndex, wordIndex, className, label) {
-  const button = element("button", className);
+function addHotspot(box, sentenceIndex, wordIndex, label, continuation = false) {
+  const button = element("button", "hotspot", continuation ? "" : label);
   button.type = "button";
   button.dataset.sentence = sentenceIndex;
   if (wordIndex !== null) button.dataset.word = wordIndex;
+  if (continuation) button.tabIndex = -1;
   button.setAttribute("aria-haspopup", "dialog");
-  if (className === "hotspot") {
-    button.tabIndex = -1; // The larger transcript provides the same controls for keyboard users.
-    button.setAttribute("aria-label", label);
-  } else {
-    button.textContent = label;
-  }
-  return button;
-}
-
-function addHotspot(box, sentenceIndex, wordIndex, label) {
-  const button = lookupButton(sentenceIndex, wordIndex, "hotspot", label);
+  button.setAttribute("aria-label", label);
   const [x, y, width, height] = box;
   Object.assign(button.style, {
     left: x + "%", top: y + "%", width: width + "%", height: height + "%"
@@ -154,38 +143,27 @@ function addHotspot(box, sentenceIndex, wordIndex, label) {
   byId("hotspots").append(button);
 }
 
-function renderTools() {
+function renderHotspots() {
   const { sentences } = currentBook.pages[currentPage - 1];
   const words = mode === "word";
   byId("hotspots").replaceChildren();
-  byId("transcript").replaceChildren();
   byId("word-mode").setAttribute("aria-pressed", words);
   byId("line-mode").setAttribute("aria-pressed", !words);
-  byId("word-mode").parentElement.hidden = !sentences.length;
-  byId("prompt").textContent = sentences.length
-    ? "Select a " + (words ? "word" : "sentence or line") + " on the page or in the text below."
-    : "This page is an illustration.";
+  byId("translation-mode").hidden = !sentences.length;
 
   sentences.forEach((sentence, s) => {
-    const line = element("p", "passage");
     if (words) {
-      sentence.words.forEach((word, w) => {
-        if (w) line.append(" ");
-        line.append(lookupButton(s, w, "token", word.text));
-        addHotspot(word.box, s, w, word.text);
-      });
+      sentence.words.forEach((word, w) => addHotspot(word.box, s, w, word.text));
     } else {
-      line.append(lookupButton(s, null, "sentence", sentence.he));
-      sentence.boxes.forEach(box => addHotspot(box, s, null, sentence.he));
+      sentence.boxes.forEach((box, line) => addHotspot(box, s, null, sentence.he, line > 0));
     }
-    byId("transcript").append(line);
   });
 }
 
 function setMode(newMode) {
   closeLookup();
   mode = newMode;
-  renderTools();
+  renderHotspots();
 }
 
 function positionLookup() {
@@ -254,15 +232,15 @@ function showInfo(kind) {
     byId("info-title").textContent = "Reading guide";
     const sections = [
       ["Read a page", "Choose a story from the library. Use Previous, Next, or the page menu to move through its original illustrated pages."],
-      ["Look up a word", "Read the Hebrew from right to left. Select any Hebrew story word on the page or in Reading tools to see its pronunciation in Latin letters and its English meaning in that sentence."],
-      ["Translate a sentence", "Choose Sentences in Reading tools, then select a line on the page or in the larger text. A sentence that wraps onto another line has one complete translation."],
+      ["Look up a word", "Read the Hebrew from right to left. Select a word on the illustrated page to see its English meaning and transliteration. You can also use Tab to reach a word and Enter to open it."],
+      ["Translate a sentence", "Choose Sentences beside the page selector, then select a line on the page. If a sentence wraps, either line opens the full translation."],
       ["Read the transliteration", "The letters kh sound like the end of Bach, ts like the end of cats, and sh like the start of ship. An apostrophe between vowels marks a break between syllables."]
     ];
     for (const [title, description] of sections) {
       body.append(element("h3", "", title), element("p", "", description));
     }
   } else {
-    const selected = kind === "credits" && currentBook ? [currentBook] : books;
+    const selected = currentBook ? [currentBook] : books;
     byId("info-title").textContent = selected.length === 1 ? "Story credits" : "Credits and licenses";
     const note = element("p", "", "These StoryWeaver editions are shared under ");
     note.append(creditLink("Creative Commons Attribution 4.0", "https://creativecommons.org/licenses/by/4.0/"), ". The reader adds English glosses and transliterations and crops illustrations for the library. Each original PDF includes the publisher’s full page-by-page illustration credits.");

@@ -23,8 +23,6 @@
     <symbol id="glyph-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
     <symbol id="glyph-page" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM14 3v5h5"/></symbol>
     <symbol id="glyph-external" viewBox="0 0 24 24"><path d="M13 4h7v7m0-7-10 10M10 6H5v13h13v-5"/></symbol>
-    <symbol id="glyph-type" viewBox="0 0 24 24"><path d="M3 6h12M9 6v13m7-10h6m-3 0v10"/></symbol>
-    <symbol id="glyph-lines" viewBox="0 0 24 24"><path d="M3 6h17M3 12h13M3 18h17"/></symbol>
   </svg>
   <a href="#main" class="skip">Skip to content</a>
   <header class="masthead">
@@ -65,44 +63,38 @@
       </section>
     </section>
     <section id="reader" hidden aria-labelledby="story-title">
-      <a class="back-link" href="#library"><svg class="icon reverse"><use href="#glyph-arrow"/></svg> All stories</a>
       <div class="reader-heading">
-        <div><h1 id="story-title" tabindex="-1"></h1><p id="story-he" class="book-he" dir="rtl" lang="he"></p></div>
-        <button type="button" class="outline" data-info="credits">Story credits</button>
+        <a class="back-link" href="#library"><svg class="icon reverse"><use href="#glyph-arrow"/></svg> All stories</a>
+        <h1 id="story-title" tabindex="-1"><span id="story-he" dir="rtl" lang="he"></span> <span id="story-en"></span></h1>
       </div>
-      <div class="workspace" id="workspace">
-        <section class="book-view" aria-label="Illustrated story page">
-          <div class="paper-mat">
-            <div class="paper" id="paper">
-              <img id="page-art" alt="">
-              <div id="hotspots" aria-hidden="true"></div>
+      <section class="book-view" id="workspace" aria-label="Illustrated story page">
+        <div class="paper-mat">
+          <div class="paper">
+            <img id="page-art" alt="">
+            <div id="hotspots" lang="he" dir="rtl"></div>
+          </div>
+        </div>
+        <div class="pagination">
+          <button id="prev" type="button" class="page-step" aria-label="Previous page"><svg class="icon reverse"><use href="#glyph-chevron"/></svg><span>Previous</span></button>
+          <div class="reader-options">
+            <label class="page-picker"><span class="picker-caption" aria-hidden="true">Page</span><span class="sr-only">Go to page</span><select id="page-number"></select><svg class="icon down"><use href="#glyph-chevron"/></svg></label>
+            <div class="modes" id="translation-mode" role="group" aria-label="Translation mode">
+              <button id="word-mode" type="button" aria-pressed="true">Words</button>
+              <button id="line-mode" type="button" aria-pressed="false">Sentences</button>
             </div>
           </div>
-          <div class="pagination">
-            <button id="prev" type="button" class="page-step"><svg class="icon reverse"><use href="#glyph-chevron"/></svg> Previous</button>
-            <label class="page-picker"><span class="sr-only">Go to page</span><select id="page-number"></select><svg class="icon down"><use href="#glyph-chevron"/></svg></label>
-            <button id="next" type="button" class="page-step">Next <svg class="icon"><use href="#glyph-chevron"/></svg></button>
-          </div>
-        </section>
-        <aside class="practice" aria-labelledby="practice-title">
-          <h2 id="practice-title">Reading tools</h2>
-          <div class="modes" role="group" aria-label="Translation mode">
-            <button id="word-mode" type="button" aria-pressed="true"><svg class="icon"><use href="#glyph-type"/></svg> Words</button>
-            <button id="line-mode" type="button" aria-pressed="false"><svg class="icon"><use href="#glyph-lines"/></svg> Sentences</button>
-          </div>
-          <p id="prompt"></p>
-          <div id="transcript" lang="he" dir="rtl"></div>
-        </aside>
-      </div>
+          <button id="next" type="button" class="page-step" aria-label="Next page"><span>Next</span><svg class="icon"><use href="#glyph-chevron"/></svg></button>
+        </div>
+      </section>
       <p aria-live="polite" class="sr-only" id="page-status"></p>
     </section>
     <noscript>This reader uses JavaScript for its prebuilt translations. <a href="./PDF/103628-hatuley-bar/103628-hatuley-bar.pdf">Open the original Wild Cats! PDF</a>.</noscript>
   </main>
-  <footer><div class="shell footer-inner"><span>Stories from <a href="https://storyweaver.org.in/">StoryWeaver</a></span><button class="text-button" type="button" data-info="all-credits">Credits and licenses</button></div></footer>
-  <section id="lookup" role="dialog" aria-labelledby="lookup-he" aria-describedby="lookup-reading lookup-en" hidden>
+  <footer><div class="shell footer-inner"><span>Stories from <a href="https://storyweaver.org.in/">StoryWeaver</a></span><button class="text-button" type="button" data-info="credits">Credits and licenses</button></div></footer>
+  <section id="lookup" role="dialog" aria-labelledby="lookup-he" aria-describedby="lookup-en lookup-reading" hidden>
     <div class="popup-head"><span class="eyebrow" id="lookup-kind"></span><button id="dismiss-lookup" class="icon-button" aria-label="Close translation" type="button"><svg class="icon"><use href="#glyph-close"/></svg></button></div>
     <h2 id="lookup-he" dir="rtl" lang="he"></h2>
-    <dl><dt>Transliteration</dt><dd id="lookup-reading"></dd><dt>English</dt><dd id="lookup-en"></dd></dl>
+    <dl><dt>English</dt><dd id="lookup-en"></dd><dt>Transliteration</dt><dd id="lookup-reading"></dd></dl>
   </section>
   <dialog id="info" aria-labelledby="info-title">
     <div class="modal-top"><h2 id="info-title"></h2><button id="close-info" class="icon-button" type="button" aria-label="Close dialog" autofocus><svg class="icon"><use href="#glyph-close"/></svg></button></div>

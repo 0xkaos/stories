@@ -1,6 +1,6 @@
 # Alephbetical Hebrew story library
 
-Open `index.html` to read six illustrated Hebrew editions from StoryWeaver. Tap a word in the original layout or in the larger reading panel for its English meaning and transliteration. Choose **Sentences** to translate a complete sentence or line. Each page has a shareable address, such as `#read/josephs-coat/2`.
+Open `index.html` to read six illustrated Hebrew editions from StoryWeaver. Tap a word on the page for its English meaning and transliteration. Choose **Sentences** beside the page selector to translate a complete sentence or line. Each page has a shareable address, such as `#read/josephs-coat/2`.
 
 The reader loads all lookup data in `assets/stories.js` at startup. Looking up a word or sentence makes zero network requests. Page illustrations load as you read. The complete directory also works offline when opened from disk.
 
@@ -23,4 +23,4 @@ The builder checks the transcribed letters against their positions in the PDF, v
 
 ## Credits
 
-Each story’s **Story credits** panel includes the supplied attribution statement and links to its StoryWeaver edition, attribution file, and complete original PDF. The PDFs contain the individual illustration credits and the publishers’ end matter. The reader adds English learning aids and uses cropped illustrations in the library. The stories and illustrations are shared under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Local font licenses are included in `assets/fonts/`.
+**Credits and licenses** in the footer opens the current story’s attribution and links to its StoryWeaver edition, attribution file, and complete original PDF. On the library page it lists all six stories. The PDFs contain the individual illustration credits and the publishers’ end matter. The reader adds English learning aids and uses cropped illustrations in the library. The stories and illustrations are shared under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Local font licenses are included in `assets/fonts/`.
