@@ -6,7 +6,7 @@ Read **Ready for School** and **A Ride to School** at [stories.alephbetical.com]
 
 1. Open **Add a story** in the library footer and sign in with the owner’s Google account. Stories shares Phrases’ Firebase Authentication project. The sign-in is local to the Stories domain.
 2. Choose the generator’s HTML export. Its filename becomes its permanent story address. The importer reads the illustrated sections and their Hebrew/English pairs.
-3. Review any new vocabulary, then choose **Publish story**. Known words are filled from the bundled stories and previous uploads. Each new word needs an English meaning and transliteration only once. **Review saved word meanings** lets you adapt a reading for the new story.
+3. Review any new vocabulary, then choose **Publish story**. Known words are filled from the bundled stories and previous uploads. **Review saved word meanings** edits defaults. **Review sentence-specific meanings** edits readings attached to individual occurrences by the workshop. These exceptions appear in the published word and sentence lookups. The shared vocabulary keeps the default for future stories.
 4. Open the new story or share its link. The public shelf picks it up on its next load. Publishing a story from the uploader takes effect independently of GitHub Pages deployments.
 
 Current generator files supply sentence translations. An export can also provide word-level defaults for a hands-off import. Include a JSON list anywhere in the HTML.
@@ -18,6 +18,8 @@ Current generator files supply sentence translations. An export can also provide
 ```
 
 Only text and embedded raster images are imported. The source HTML is parsed in an inert template. The reader creates its own page elements. Illustrations are resized on upload. Immutable page documents are staged first, and the shelf entry and vocabulary are published together. A failed import can be retried with the same file. Published filenames are unique.
+
+For a different sense or pronunciation at one position, wrap the original token inside its Hebrew paragraph. For example, `<span data-word-index="0" data-reading="sapar" data-en="a barber">ספר</span>` supplies a reading for the first word. Indices start at zero in each sentence and count whitespace-separated tokens, including standalone punctuation. Include the ordinary default in the embedded glossary. **Download saved vocabulary** in the owner’s uploader exports defaults as JSON for the workshop’s **Import reader vocabulary** control.
 
 ## Development and deployment
 

@@ -37,3 +37,14 @@ test("new exports accept optional word data and report incomplete pairs or missi
   root.querySelector('[lang="en"]').remove();
   assert.throws(() => readExport(root, "a.html"), /incomplete/);
 });
+
+test("occurrence meanings override only the selected word and contribute to sentence pronunciation", () => {
+  const root = parseHTML('<html><section><div class="pair"><p lang="he"><button data-word-index="0" data-reading="sapar" data-en="a barber">ספר</button> — ספר.</p><p lang="en">A barber, a book.</p></div></section><script type="application/json" id="story-glossary">[{"word":"ספר","reading":"sefer","en":"a book"}]</script></html>').document;
+  const glossary = readGlossary(root), book = readExport(root, "same-spelling.html");
+  const line = compilePage(book.pages[0], glossary).sentences[0];
+  assert.deepEqual(line.words.map(w => w.en), ["a barber", undefined, "a book"]);
+  assert.equal(line.reading, "sapar — sefer.");
+  assert.equal(glossary.get("ספר").en, "a book");
+  root.querySelector("button").setAttribute("data-word-index","1");
+  assert.throws(() => readExport(root,"bad.html"), /does not match/);
+});

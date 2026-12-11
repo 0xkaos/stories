@@ -8,7 +8,10 @@ export async function knownWords(db, seeds) {
     for (const [key, entry] of JSON.parse(list.data().body)) glossary.set(key, entry);
   }
   for (const book of seeds) for (const page of book.pages) for (const line of page.sentences) {
-    for (const word of line.words) if (word.reading) glossary.set(wordKey(word.text), {reading: word.reading, en: word.en});
+    for (const word of line.words) {
+      const key = wordKey(word.text);
+      if (word.reading && !word.contextual && !glossary.has(key)) glossary.set(key, {reading: word.reading, en: word.en});
+    }
   }
   return glossary;
 }

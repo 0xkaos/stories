@@ -21,7 +21,17 @@ export function readExport(root, filename) {
       const text = lang => pair.querySelector(`p[lang="${lang}"]`)?.textContent.trim().replace(/\s+/gu, " ");
       const he = text("he"), en = text("en");
       if (!he || !en) throw new Error(`Page ${page + 1} has an incomplete Hebrew/English pair.`);
-      return { he, en };
+      const overrides = {};
+      const tokens = he.split(" ");
+      for (const node of pair.querySelectorAll('p[lang="he"] [data-word-index]')) {
+        const raw = node.getAttribute("data-word-index");
+        const at = Number(raw), reading = node.getAttribute("data-reading")?.trim(), meaning = node.getAttribute("data-en")?.trim();
+        if (!/^\d+$/.test(raw) || !tokens[at] || !wordKey(tokens[at]) || wordKey(node.textContent) !== wordKey(tokens[at]) || overrides[at] || !reading || !meaning) {
+          throw new Error(`Page ${page + 1} has a word lookup that does not match the text.`);
+        }
+        overrides[at] = { reading, en: meaning };
+      }
+      return Object.keys(overrides).length ? { he, en, overrides } : { he, en };
     });
     if (!sentences.length && !image) throw new Error(`Page ${page + 1} is empty.`);
     return { image, alt: img?.getAttribute("alt") || "", sentences };
@@ -43,13 +53,13 @@ export function vocabulary(book) {
 }
 
 export function compilePage(page, glossary) {
-  const sentences = page.sentences.map(({ he, en }) => {
-    const words = he.split(" ").map(text => {
+  const sentences = page.sentences.map(({ he, en, overrides }) => {
+    const words = he.split(" ").map((text, at) => {
       const key = wordKey(text);
       if (!key) return { text };
-      const entry = glossary.get(key);
+      const entry = overrides?.[at] || glossary.get(key);
       if (!entry?.en?.trim() || !entry?.reading?.trim()) throw new Error("Missing word lookup: " + key);
-      return { text, en: entry.en.trim(), reading: entry.reading.trim() };
+      return { text, en: entry.en.trim(), reading: entry.reading.trim(), ...(overrides?.[at] && {contextual: true}) };
     });
     const reading = words.map(word => word.reading
       ? word.text.normalize("NFC").replace(wordKey(word.text), () => word.reading).replaceAll("״", '"')

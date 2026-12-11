@@ -19,7 +19,9 @@ const owner = client("owner", ownerUid), visitor = client("visitor");
 const other = client("other", "different-account"), unverified = client("unverified", ownerUid, "google.com", false);
 const wrongProvider = client("provider", ownerUid, "password");
 const slug = "test-" + crypto.randomUUID();
-const source = {slug, en: "Hello", he: "שָׁלוֹם", pages: [{image: "", alt: "", sentences: [{he: "שָׁלוֹם", en: "Hello"}]}]};
+const source = {slug, en: "Hello", he: "שָׁלוֹם", pages: [{image: "", alt: "", sentences: [
+  {he: "שָׁלוֹם", en: "Hello"}, {he: "שָׁלוֹם", en: "Peace", overrides: {0: {reading: "shalom", en: "peace"}}}
+]}]};
 const glossary = new Map([[wordKey(source.he), {reading: "shalom", en: "hello"}]]);
 const page = id => ["storyLibrary", slug, "pages", id];
 const manifest = {he: source.he, en: source.en, cover: "", pageIds: ["0".repeat(64)]};
@@ -37,6 +39,7 @@ const published = (await getDoc(doc(visitor, "storyLibrary", slug))).data();
 const content = (await getDoc(doc(visitor, ...page(published.pageIds[0])))).data().body;
 assert.equal(await digest(content), published.pageIds[0]);
 assert.equal(JSON.parse(content).sentences[0].words[0].reading, "shalom");
+assert.equal(JSON.parse(content).sentences[1].words[0].en, "peace");
 assert.equal((await knownWords(owner, [])).get(wordKey(source.he)).en, "hello");
 await denied(getDoc(doc(visitor, ...page("0".repeat(64)))));
 await denied(setDoc(doc(owner, ...page(published.pageIds[0])), {body: "changed"}));

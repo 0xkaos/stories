@@ -44,6 +44,18 @@ $("login").addEventListener("click", async () => {
 });
 $("logout").addEventListener("click", () => signOut(auth).catch(e => { $("auth-state").textContent = e.message; }));
 
+$("download-words").addEventListener("click", async () => {
+  $("download-words").disabled = true;
+  try {
+    const words = [...await knownWords(db, seeds)].map(([word, entry]) => ({word, reading: entry.reading, en: entry.en}));
+    const url = URL.createObjectURL(new Blob([JSON.stringify(words)], {type: "application/json"}));
+    const link = document.createElement("a");
+    link.href = url; link.download = "reader-vocabulary.json"; link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (error) { status("Couldn’t download vocabulary. " + error.message); }
+  finally { $("download-words").disabled = false; }
+});
+
 async function resizeImage(source, maxSide) {
   const img = new Image();
   img.src = source;
@@ -124,6 +136,20 @@ $("story-file").addEventListener("change", async () => {
     draft = { book, glossary };
     $("new-words").replaceChildren(...missing);
     if (known.children.length > 1) $("new-words").append(known);
+    const contextual = document.createElement("details");
+    const summary = document.createElement("summary");
+    summary.textContent = "Review sentence-specific meanings";
+    contextual.append(summary);
+    for (const [p, page] of book.pages.entries()) for (const [s, line] of page.sentences.entries()) {
+      for (const [at, entry] of Object.entries(line.overrides || {})) {
+        const fields = wordFields(line.he.split(" ")[at], line, entry);
+        const location = document.createElement("small");
+        location.textContent = `Page ${p + 1}, line ${s + 1}, word ${Number(at) + 1}`;
+        fields.querySelector("legend").after(location);
+        contextual.append(fields);
+      }
+    }
+    if (contextual.children.length > 1) $("new-words").append(contextual);
     $("summary").textContent = book.pages.length + " pages. " + (missing.length
       ? "Add the missing lookups for " + missing.length + (missing.length === 1 ? " new word." : " new words.") + " They’ll be saved for future uploads."
       : "All word and sentence lookups are ready.");
