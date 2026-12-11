@@ -3,7 +3,7 @@ import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signO
 import { getFirestore, doc, getDoc } from "firebase/firestore/lite";
 import { config, ownerUid } from "./config.mjs";
 import { readExport, readGlossary, vocabulary } from "./format.mjs";
-import { knownWords, publishStory } from "./publish.mjs";
+import { knownWords, publishStory, publishedUploads, removeUpload } from "./publish.mjs";
 
 const app = initializeApp(config);
 const auth = getAuth(app);
@@ -25,6 +25,59 @@ function storyLink(slug) {
   $("read-story").href = "./#read/" + encodeURIComponent(slug) + "/1";
   $("read-story").hidden = false;
 }
+let listRequest = 0;
+async function refreshPublished(message = "") {
+  const request = ++listRequest;
+  const list = $("published-list");
+  $("published-status").textContent = message || "Loading published uploads…";
+  try {
+    const rows = await publishedUploads(db);
+    if (request !== listRequest) return;
+    list.replaceChildren();
+    for (const book of rows) {
+      const row = document.createElement("li");
+      const details = document.createElement("div");
+      const title = document.createElement(book.removal ? "span" : "a");
+      title.textContent = book.en;
+      if (!book.removal) title.href = "./#read/" + encodeURIComponent(book.slug) + "/1";
+      const meta = document.createElement("small");
+      meta.textContent = book.slug + (book.removal ? " · Removal in progress" : " · " + book.count + (book.count === 1 ? " page" : " pages"));
+      details.append(title, meta);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "text-button";
+      button.textContent = book.removal ? "Finish removal" : "Remove";
+      button.setAttribute("aria-label", button.textContent + " “" + book.en + "”");
+      button.addEventListener("click", async () => {
+        if (!book.removal && !window.confirm("Remove “" + book.en + "” (" + book.slug + ") from the public library? Its pages will be deleted. Your saved vocabulary will be kept.")) return;
+        button.disabled = true;
+        $("published-status").textContent = "Removing “" + book.en + "”…";
+        let result;
+        try {
+          await removeUpload(db, book);
+          result = "Removed “" + book.en + "”.";
+          if ($("read-story").hash === "#read/" + encodeURIComponent(book.slug) + "/1") {
+            $("read-story").hidden = true;
+            status("");
+          }
+        } catch (error) { result = "Couldn’t finish removing “" + book.en + "”. " + error.message; }
+        if (!$("upload-form").hidden) await refreshPublished(result);
+      });
+      row.append(details, button);
+      list.append(row);
+    }
+    $("published-status").textContent = [message, rows.length ? "" : "No published uploads."].filter(Boolean).join(" ");
+  } catch (error) {
+    if (request === listRequest) {
+      list.replaceChildren();
+      $("published-status").textContent = [message, "Couldn’t load the list. " + error.message].filter(Boolean).join(" ");
+    }
+  }
+}
+$("refresh-published").addEventListener("click", () => refreshPublished());
+window.addEventListener("pageshow", event => {
+  if (event.persisted && !$("upload-form").hidden) refreshPublished();
+});
 onAuthStateChanged(auth, user => {
   reset();
   const owner = user?.uid === ownerUid && user.emailVerified;
@@ -34,6 +87,10 @@ onAuthStateChanged(auth, user => {
   $("login").hidden = Boolean(user);
   $("logout").hidden = !user;
   $("upload-form").hidden = !owner;
+  listRequest++;
+  $("published-list").replaceChildren();
+  $("published-status").textContent = "";
+  if (owner) refreshPublished();
   $("story-file").value = "";
 }, error => { $("auth-state").textContent = "Sign-in is unavailable. " + error.message; });
 $("login").addEventListener("click", async () => {
@@ -171,6 +228,7 @@ $("review").addEventListener("submit", async event => {
   $("new-words").inert = true;
   try {
     await publishStory(db, book, glossary, resizeImage, text => { if (turn === selection) status(text); });
+    if (!$("upload-form").hidden) refreshPublished();
     if (turn === selection) {
       reset(); $("story-file").value = "";
       status("Published “" + book.en + "”."); storyLink(book.slug);

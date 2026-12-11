@@ -5,14 +5,22 @@
         && request.auth.token.email_verified == true
         && request.auth.token.firebase.sign_in_provider == 'google.com';
     }
+    function canPublishGeneration(storyId) {
+      let removal = /databases/$(database)/documents/storyRemovals/$(storyId);
+      return !exists(removal) || (!get(removal).data.pending
+        && request.resource.data.get('generation', '') == get(removal).data.version);
+    }
     match /storyLibrary/{storyId} {
       allow read: if true;
       allow create: if isStoryPublisher()
         && !(storyId in ['ready-for-school', 'a-ride-to-school'])
-        && request.resource.data.keys().hasOnly(['he', 'en', 'cover', 'pageIds'])
+        && canPublishGeneration(storyId)
+        && request.resource.data.keys().hasOnly(['he', 'en', 'cover', 'pageIds', 'generation'])
         && request.resource.data.he is string && request.resource.data.en is string
         && request.resource.data.cover is string && request.resource.data.pageIds is list
         && request.resource.data.pageIds.size() > 0;
+      allow delete: if isStoryPublisher()
+        && getAfter(/databases/$(database)/documents/storyRemovals/$(storyId)).data.pending == true;
       match /pages/{pageId} {
         allow get: if isStoryPublisher() || (exists(/databases/$(database)/documents/storyLibrary/$(storyId))
           && pageId in get(/databases/$(database)/documents/storyLibrary/$(storyId)).data.pageIds);
@@ -20,11 +28,22 @@
           && request.resource.data.keys().hasOnly(['body']) && request.resource.data.body is string
           && (!exists(/databases/$(database)/documents/storyLibrary/$(storyId)/pages/$(pageId))
               || request.resource.data == resource.data);
+        allow delete: if isStoryPublisher()
+          && get(/databases/$(database)/documents/storyRemovals/$(storyId)).data.pending == true
+          && !exists(/databases/$(database)/documents/storyLibrary/$(storyId));
       }
+    }
+    match /storyRemovals/{storyId} {
+      allow read, create, update: if isStoryPublisher();
     }
     match /storyWordLists/{storyId} {
       allow read: if isStoryPublisher();
       allow create: if isStoryPublisher()
         && request.resource.data.keys().hasOnly(['body']) && request.resource.data.body is string;
+      allow update: if isStoryPublisher()
+        && request.resource.data.keys().hasOnly(['body']) && request.resource.data.body is string
+        && !exists(/databases/$(database)/documents/storyLibrary/$(storyId))
+        && getAfter(/databases/$(database)/documents/storyLibrary/$(storyId)).data.generation
+          == get(/databases/$(database)/documents/storyRemovals/$(storyId)).data.version;
     }
     // END generated-story-library

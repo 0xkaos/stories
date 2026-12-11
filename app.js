@@ -1,6 +1,7 @@
 "use strict";
 
-const books = [...window.STORIES.books];
+const bundledBooks = window.STORIES.books;
+let books = bundledBooks;
 const pageCache = new Map();
 let catalogRequest;
 let catalogFailed = false;
@@ -82,9 +83,7 @@ function loadCatalog() {
   if (catalogRequest) return catalogRequest;
   byId("catalog-error").hidden = true;
   catalogRequest = Promise.resolve().then(() => window.StoryCloud.catalog()).then(rows => {
-    for (const book of rows) {
-      if (!books.some(existing => book.slug === existing.slug)) books.push(book);
-    }
+    books = bundledBooks.concat(rows.filter(book => !bundledBooks.some(seed => seed.slug === book.slug)));
     catalogFailed = false;
     renderShelf();
   }).catch(() => {
@@ -350,6 +349,11 @@ document.addEventListener("keydown", event => {
 window.addEventListener("resize", positionLookup);
 window.addEventListener("scroll", positionLookup, { passive: true });
 window.addEventListener("hashchange", route);
+window.addEventListener("pageshow", async event => {
+  if (!event.persisted) return;
+  await loadCatalog();
+  if (!catalogFailed && location.hash.startsWith("#read/")) route();
+});
 byId("retry-catalog").addEventListener("click", loadCatalog);
 byId("retry-page").addEventListener("click", async () => {
   if (!currentBook) await loadCatalog();

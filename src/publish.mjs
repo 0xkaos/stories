@@ -1,4 +1,4 @@
-import { collection, doc, getDoc, getDocs, setDoc, runTransaction } from "firebase/firestore/lite";
+import { collection, doc, getDoc, getDocs, query, where, setDoc, runTransaction } from "firebase/firestore/lite";
 import { vocabulary, compilePage, wordKey } from "./format.mjs";
 
 export async function knownWords(db, seeds) {
@@ -23,6 +23,10 @@ export async function digest(body) {
 
 export async function publishStory(db, book, glossary, makeImage, progress) {
   const story = doc(db, "storyLibrary", book.slug);
+  const removal = doc(db, "storyRemovals", book.slug);
+  const previous = (await getDoc(removal)).data();
+  if (previous?.pending) throw new Error("Finish removing the previous upload before publishing this filename again.");
+  const generation = previous?.version || "";
   const wordList = doc(db, "storyWordLists", book.slug);
   if ((await getDoc(story)).exists()) throw new Error("A story with this filename is already published.");
   const pageIds = [];
@@ -47,7 +51,60 @@ export async function publishStory(db, book, glossary, makeImage, progress) {
   progress("Publishing…");
   await runTransaction(db, async transaction => {
     if ((await transaction.get(story)).exists()) throw new Error("This story has already been published.");
+    const manifest = {en: book.en, he: book.he, cover, pageIds};
+    if (generation) {
+      // Preserve the previous defaults when this filename gets a new edition.
+      const previousWords = await transaction.get(wordList);
+      if (previousWords.exists()) transaction.set(doc(db, "storyWordLists", ":" + generation), previousWords.data());
+      manifest.generation = generation;
+    }
     transaction.set(wordList, {body});
-    transaction.set(story, {en: book.en, he: book.he, cover, pageIds});
+    transaction.set(story, manifest);
   });
+}
+
+export async function publishedUploads(db) {
+  const [stories, removals] = await Promise.all([
+    getDocs(collection(db, "storyLibrary")),
+    getDocs(query(collection(db, "storyRemovals"), where("pending", "==", true)))
+  ]);
+  const rows = new Map();
+  for (const row of removals.docs) {
+    const { en, version } = row.data();
+    rows.set(row.id, {slug: row.id, en, removal: version});
+  }
+  for (const row of stories.docs) {
+    const { en, he, pageIds, generation = "" } = row.data();
+    rows.set(row.id, {slug: row.id, en, he, count: pageIds.length, generation});
+  }
+  return [...rows.values()].sort((a, b) => a.en.localeCompare(b.en) || a.slug.localeCompare(b.slug));
+}
+
+export async function removeUpload(db, book) {
+  const story = doc(db, "storyLibrary", book.slug);
+  const removal = doc(db, "storyRemovals", book.slug);
+  const version = book.removal || crypto.randomUUID();
+  if (!book.removal) {
+    await runTransaction(db, async transaction => {
+      const manifest = (await transaction.get(story)).data();
+      if (!manifest || (manifest.generation || "") !== book.generation) {
+        throw new Error("This listing has changed. Refresh the list before removing it.");
+      }
+      transaction.set(removal, {en: manifest.en, version, pending: true, remaining: [...new Set(manifest.pageIds)]});
+      transaction.delete(story);
+    });
+  }
+  // Each page may approach 1 MiB. Commit small groups and their progress together.
+  let more = true;
+  while (more) {
+    more = await runTransaction(db, async transaction => {
+      const state = (await transaction.get(removal)).data();
+      if (!state?.pending || state.version !== version) return false;
+      for (const id of state.remaining.slice(0, 6)) transaction.delete(doc(story, "pages", id));
+      const remaining = state.remaining.slice(6);
+      if (remaining.length) transaction.update(removal, {remaining});
+      else transaction.set(removal, {version, pending: false});
+      return remaining.length > 0;
+    });
+  }
 }

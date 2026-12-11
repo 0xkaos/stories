@@ -21,6 +21,10 @@ Only text and embedded raster images are imported. The source HTML is parsed in 
 
 For a different sense or pronunciation at one position, wrap the original token inside its Hebrew paragraph. For example, `<span data-word-index="0" data-reading="sapar" data-en="a barber">ספר</span>` supplies a reading for the first word. Indices start at zero in each sentence and count whitespace-separated tokens, including standalone punctuation. Include the ordinary default in the embedded glossary. **Download saved vocabulary** in the owner’s uploader exports defaults as JSON for the workshop’s **Import reader vocabulary** control.
 
+## Remove a published upload
+
+Sign in and open **Published uploads** on the upload page. Select **Remove** beside the title and confirm. The story leaves the public shelf, its shared link stops opening the book, and its uploaded pages are deleted. Saved vocabulary remains available for downloads and future books. After removal, the same filename can be published again. If the browser closes mid-removal, select **Finish removal** to complete it. The two bundled starter books are managed in the repository.
+
 ## Development and deployment
 
 Run `npm ci`, `npm run build`, and `npm test`. The build reads the bundled `content/*.html` exports and the word readings in `content/words.tsv`. It writes the static reader data, optimized illustrations, and bundled Firebase code into `assets/`. Push the generated files to `main` to deploy through GitHub Pages. Run a local web server for Google sign-in and remote stories.
@@ -29,4 +33,4 @@ Firebase project `alephbetical-11f49` serves the public catalog and remote pages
 
 `node tools/configure-firebase.mjs` validates the managed fragment against the current live Firestore rules using an authorized gcloud session. Add `--apply` to publish the merged rules and add the domain in `CNAME` to Firebase Auth. The tool reads the live rules first and preserves other applications’ rules outside the Stories block.
 
-The publishing integration test uses a local Firestore emulator with the Stories fragment inside the database's document scope. Set `FIRESTORE_EMULATOR_HOST` to the loopback emulator address and run `node tests/publishing.mjs`. It checks owner and non-owner access, public reads, incomplete uploads, duplicate publication, and vocabulary reuse.
+The publishing integration test uses a local Firestore emulator with the Stories fragment inside the database's document scope. Set `FIRESTORE_EMULATOR_HOST` to the loopback emulator address and run `node tests/publishing.mjs`. It checks owner and non-owner access, public reads, incomplete uploads, duplicate publication, resumable removal, same-filename republication, and vocabulary reuse.

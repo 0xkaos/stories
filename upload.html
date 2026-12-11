@@ -5,7 +5,7 @@
   <meta name="robots" content="noindex"><meta name="theme-color" content="#faf9f5">
   <title>Add a story · Alephbetical</title>
   <link rel="icon" href="./assets/book.svg" type="image/svg+xml"><link rel="stylesheet" href="./styles.css">
-  <script defer src="./assets/stories.js"></script><script defer src="./assets/upload.js"></script>
+  <script defer src="./assets/stories.js"></script><script defer src="./assets/upload.js?v=2"></script>
 </head>
 <body>
   <header class="masthead"><div class="shell mast-inner">
@@ -30,6 +30,14 @@
         <button class="primary" type="submit" id="publish">Publish story</button>
       </form>
       <a id="read-story" class="text-button" hidden>Read this story</a>
+      <section class="published" aria-labelledby="published-title">
+        <div class="published-head">
+          <h2 id="published-title">Published uploads</h2>
+          <button id="refresh-published" type="button" class="text-button">Refresh</button>
+        </div>
+        <p id="published-status" role="status"></p>
+        <ul id="published-list"></ul>
+      </section>
     </section>
   </main>
 </body>

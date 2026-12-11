@@ -217,3 +217,11 @@ footer { margin-top: 46px; border-top: 1px solid var(--line); color: var(--muted
 .gloss input { max-width: 100%; padding: 5px 8px; border: 1px solid var(--line); border-radius: 4px; }
 #publish { margin-top: 16px; }
 #publish:disabled { opacity: .65; }
+.published { margin-top: 30px; border-top: 1px solid var(--line); padding-top: 18px; }
+.published-head, #published-list li { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+#published-status { color: var(--muted); margin-top: 8px; }
+#published-list { padding: 0; margin: 0; list-style: none; }
+#published-list li { padding: 12px 0; border-bottom: 1px solid var(--line); }
+#published-list li > div { min-width: 0; overflow-wrap: anywhere; }
+#published-list small { display: block; margin-top: 2px; color: var(--muted); }
+#published-list button { flex: none; color: var(--rust); }
