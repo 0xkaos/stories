@@ -1,0 +1,156 @@
+import { initializeApp } from "firebase/app";
+import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from "firebase/auth";
+import { getFirestore, doc, getDoc } from "firebase/firestore/lite";
+import { config, ownerUid } from "./config.mjs";
+import { readExport, readGlossary, vocabulary } from "./format.mjs";
+import { knownWords, publishStory } from "./publish.mjs";
+
+const app = initializeApp(config);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const seeds = window.STORIES.books;
+const $ = id => document.getElementById(id);
+let draft = null, selection = 0;
+const status = message => { $("status").textContent = message; };
+function reset() {
+  selection++;
+  draft = null;
+  $("review").hidden = true;
+  $("new-words").replaceChildren();
+  $("read-story").hidden = true;
+  $("preview").removeAttribute("src");
+  status("");
+}
+function storyLink(slug) {
+  $("read-story").href = "./#read/" + encodeURIComponent(slug) + "/1";
+  $("read-story").hidden = false;
+}
+onAuthStateChanged(auth, user => {
+  reset();
+  const owner = user?.uid === ownerUid && user.emailVerified;
+  $("auth-state").textContent = owner ? "Signed in as " + user.email + "."
+    : user ? "This account can read stories. Sign in with the library owner’s Google account to publish."
+    : "Sign in with the library owner’s Google account to publish a story.";
+  $("login").hidden = Boolean(user);
+  $("logout").hidden = !user;
+  $("upload-form").hidden = !owner;
+  $("story-file").value = "";
+}, error => { $("auth-state").textContent = "Sign-in is unavailable. " + error.message; });
+$("login").addEventListener("click", async () => {
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({prompt: "select_account"});
+  try { await signInWithPopup(auth, provider); }
+  catch (error) { $("auth-state").textContent = "Sign-in did not finish. " + error.message; }
+});
+$("logout").addEventListener("click", () => signOut(auth).catch(e => { $("auth-state").textContent = e.message; }));
+
+async function resizeImage(source, maxSide) {
+  const img = new Image();
+  img.src = source;
+  await img.decode();
+  const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+  canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#fffdf7";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  for (const quality of [.85, .7, .52]) {
+    const uri = canvas.toDataURL("image/jpeg", quality);
+    if (uri.length < 820000) return uri;
+  }
+  return resizeImage(source, Math.ceil(maxSide * .72));
+}
+
+function field(labelText, value, onInput) {
+  const label = document.createElement("label");
+  label.textContent = labelText;
+  const input = document.createElement("input");
+  input.required = true;
+  input.value = value;
+  input.addEventListener("input", () => onInput(input.value.trim()));
+  label.append(input);
+  return label;
+}
+function wordFields(key, context, entry) {
+  const box = document.createElement("fieldset");
+  box.className = "gloss";
+  const legend = document.createElement("legend");
+  legend.lang = "he"; legend.dir = "rtl"; legend.textContent = key;
+  const he = document.createElement("p");
+  he.lang = "he"; he.dir = "rtl"; he.textContent = context.he;
+  const en = document.createElement("p");
+  en.textContent = context.en;
+  box.append(legend, he, en, field("English meaning", entry.en, v => { entry.en = v; }),
+    field("Transliteration", entry.reading, v => { entry.reading = v; }));
+  return box;
+}
+
+$("story-file").addEventListener("change", async () => {
+  reset();
+  const turn = selection;
+  const file = $("story-file").files[0];
+  if (!file) return;
+  try {
+    status("Reading the export…");
+    const template = document.createElement("template");
+    // An inert template cannot run scripts, load frames, or attach event handlers.
+    template.innerHTML = await file.text();
+    const book = readExport(template.content, file.name);
+    if (seeds.some(seed => seed.slug === book.slug) || (await getDoc(doc(db, "storyLibrary", book.slug))).exists()) {
+      if (turn !== selection) return;
+      status("A story with this filename is already in the library.");
+      storyLink(book.slug);
+      return;
+    }
+    const glossary = await knownWords(db, seeds);
+    for (const [key, entry] of readGlossary(template.content)) glossary.set(key, entry);
+    if (turn !== selection) return;
+    const missing = [];
+    const known = document.createElement("details");
+    const heading = document.createElement("summary");
+    heading.textContent = "Review saved word meanings";
+    known.append(heading);
+    for (const [key, context] of vocabulary(book)) {
+      const entry = glossary.get(key);
+      if (entry) known.append(wordFields(key, context, entry));
+      else {
+        const newEntry = {en: "", reading: ""};
+        glossary.set(key, newEntry);
+        missing.push(wordFields(key, context, newEntry));
+      }
+    }
+    draft = { book, glossary };
+    $("new-words").replaceChildren(...missing);
+    if (known.children.length > 1) $("new-words").append(known);
+    $("summary").textContent = book.pages.length + " pages. " + (missing.length
+      ? "Add the missing lookups for " + missing.length + (missing.length === 1 ? " new word." : " new words.") + " They’ll be saved for future uploads."
+      : "All word and sentence lookups are ready.");
+    $("preview-title").textContent = book.en; $("preview-he").textContent = book.he;
+    $("preview").hidden = !book.pages[0].image;
+    if (book.pages[0].image) $("preview").src = book.pages[0].image;
+    $("review").hidden = false;
+    status("");
+  } catch (error) { if (turn === selection) status("Couldn’t import the file. " + error.message); }
+});
+
+$("review").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!draft || $("publish").disabled) return;
+  const { book, glossary } = draft;
+  const turn = selection;
+  $("publish").disabled = true;
+  $("story-file").disabled = true;
+  $("new-words").inert = true;
+  try {
+    await publishStory(db, book, glossary, resizeImage, text => { if (turn === selection) status(text); });
+    if (turn === selection) {
+      reset(); $("story-file").value = "";
+      status("Published “" + book.en + "”."); storyLink(book.slug);
+    }
+  } catch (error) { if (turn === selection) status("Couldn’t publish the story. " + error.message); }
+  finally {
+    $("publish").disabled = false; $("story-file").disabled = false; $("new-words").inert = false;
+  }
+});

@@ -9,6 +9,7 @@
   <link rel="icon" href="./assets/book.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
   <script defer src="./assets/stories.js"></script>
+  <script defer src="./assets/cloud.js"></script>
   <script defer src="./app.js"></script>
 </head>
 <body>
@@ -46,12 +47,12 @@
       <article class="feature">
         <div class="feature-copy">
           <div class="eyebrow"><svg class="icon"><use href="#glyph-bookmark"/></svg> Featured story</div>
-          <h2>Wild Cats!</h2>
-          <p class="featured-he" lang="he" dir="rtl">חתולי בר!</p>
-          <p class="blurb">Meet the striped, spotted, and shaggy wild cats of India through the eyes of one little house cat.</p>
-          <a class="primary" href="#read/wild-cats/1">Read story <svg class="icon"><use href="#glyph-arrow"/></svg></a>
+          <h2>Ready for School</h2>
+          <p class="featured-he" lang="he" dir="rtl">מוּכָן לְבֵית הַסֵּפֶר</p>
+          <p class="blurb">Itai packs his school bag. His dog Lavi has a different plan for the morning.</p>
+          <a class="primary" href="#read/ready-for-school/1">Read story <svg class="icon"><use href="#glyph-arrow"/></svg></a>
         </div>
-        <div class="feature-art"><img src="./assets/wild-cats/tiger.webp" alt="A small black-and-white cat looks up at a striped tiger under a tree." fetchpriority="high"></div>
+        <div class="feature-art"><img src="./assets/ready-for-school/1.webp" alt="Itai stands by the door with his school bag while Lavi looks up at him." fetchpriority="high"></div>
       </article>
       <section class="collection" aria-labelledby="collection-title">
         <div class="collection-head">
@@ -59,6 +60,7 @@
           <label class="search-box"><svg class="icon"><use href="#glyph-search-icon"/></svg><input type="search" id="search" aria-label="Search stories by English or Hebrew title" placeholder="Search stories" dir="auto" autocomplete="off"></label>
         </div>
         <div class="shelf" id="shelf"></div>
+        <p id="catalog-error" hidden>Uploaded stories could not be loaded. <button id="retry-catalog" class="text-button">Retry</button></p>
         <div id="empty" hidden><p>No stories match your search.</p><button class="text-button" id="clear-search" type="button">Clear search</button></div>
       </section>
     </section>
@@ -68,11 +70,10 @@
         <h1 id="story-title" tabindex="-1"><span id="story-he" dir="rtl" lang="he"></span> <span id="story-en"></span></h1>
       </div>
       <section class="book-view" id="workspace" aria-label="Illustrated story page">
-        <div class="paper-mat">
-          <div class="paper">
-            <img id="page-art" alt="">
-            <div id="hotspots" lang="he" dir="rtl"></div>
-          </div>
+        <div class="paper">
+          <div class="page-notice" id="page-notice" role="status" hidden><span></span> <button id="retry-page" class="text-button" hidden>Retry</button></div>
+          <img id="page-art" alt="" hidden>
+          <div id="story-text" lang="he" dir="rtl"></div>
         </div>
         <div class="pagination">
           <button id="prev" type="button" class="page-step" aria-label="Previous page"><svg class="icon reverse"><use href="#glyph-chevron"/></svg><span>Previous</span></button>
@@ -88,9 +89,9 @@
       </section>
       <p aria-live="polite" class="sr-only" id="page-status"></p>
     </section>
-    <noscript>This reader uses JavaScript for its prebuilt translations. <a href="./PDF/103628-hatuley-bar/103628-hatuley-bar.pdf">Open the original Wild Cats! PDF</a>.</noscript>
+    <noscript>Enable JavaScript for word lookup, or read the original bilingual stories: <a href="./content/ready-for-school.html">Ready for School</a> and <a href="./content/a-ride-to-school.html">A Ride to School</a>.</noscript>
   </main>
-  <footer><div class="shell footer-inner"><span>Stories from <a href="https://storyweaver.org.in/">StoryWeaver</a></span><button class="text-button" type="button" data-info="credits">Credits and licenses</button></div></footer>
+  <footer><div class="shell footer-inner"><a href="#library">Story library</a><a href="./upload.html">Add a story</a></div></footer>
   <section id="lookup" role="dialog" aria-labelledby="lookup-he" aria-describedby="lookup-en lookup-reading" hidden>
     <div class="popup-head"><span class="eyebrow" id="lookup-kind"></span><button id="dismiss-lookup" class="icon-button" aria-label="Close translation" type="button"><svg class="icon"><use href="#glyph-close"/></svg></button></div>
     <h2 id="lookup-he" dir="rtl" lang="he"></h2>

@@ -1,26 +1,30 @@
 # Alephbetical Hebrew story library
 
-Open `index.html` to read six illustrated Hebrew editions from StoryWeaver. Tap a word on the page for its English meaning and transliteration. Choose **Sentences** beside the page selector to translate a complete sentence or line. Each page has a shareable address, such as `#read/josephs-coat/2`.
+Read **Ready for School** and **A Ride to School** at [stories.alephbetical.com](https://stories.alephbetical.com/). Select Hebrew text to open its English translation and transliteration. Switch between **Words** and **Sentences** beside the page selector. Lookup data is computed before publication. The two bundled stories also work offline from `index.html`.
 
-The reader loads all lookup data in `assets/stories.js` at startup. Looking up a word or sentence makes zero network requests. Page illustrations load as you read. The complete directory also works offline when opened from disk.
+## Add a story remotely
 
-## Publish
+1. Open **Add a story** in the library footer and sign in with the owner’s Google account. Stories shares Phrases’ Firebase Authentication project. The sign-in is local to the Stories domain.
+2. Choose the generator’s HTML export. Its filename becomes its permanent story address. The importer reads the illustrated sections and their Hebrew/English pairs.
+3. Review any new vocabulary, then choose **Publish story**. Known words are filled from the bundled stories and previous uploads. Each new word needs an English meaning and transliteration only once. **Review saved word meanings** lets you adapt a reading for the new story.
+4. Open the new story or share its link. The public shelf picks it up on its next load. Publishing a story from the uploader takes effect independently of GitHub Pages deployments.
 
-Push the repository to GitHub. In **Settings → Pages**, choose **Deploy from a branch**, select **main** and **/(root)**, then save. The generated site is committed and ready to serve. To host the reader under another site, copy `index.html`, `styles.css`, `app.js`, `assets/`, and `PDF/` together into the destination folder. All local URLs are relative.
+Current generator files supply sentence translations. An export can also provide word-level defaults for a hands-off import. Include a JSON list anywhere in the HTML.
 
-## Edit or add a story
-
-Each file in `content/` named for a story contains numbered PDF pages. Each tab-separated row pairs the Hebrew sentence or line with its English translation. A page header on its own represents an illustration-only page. The dictionary in `content/words.tsv` gives the Hebrew spelling, pronunciation, and English gloss. A key may be prefixed with the story slug, page, and sentence number to distinguish different readings of the same spelling.
-
-For a new story, put its PDF and supplied attribution text together in `PDF/`, add an entry to `BOOKS` in `tools/build.py`, and supply its text and vocabulary. Run the following from the repository root with a Python virtual environment active.
-
-```sh
-python -m pip install -r tools/requirements.txt
-python tools/build.py
+```html
+<script id="story-glossary" type="application/json">
+[{"word":"שָׁלוֹם","en":"hello","reading":"shalom"}]
+</script>
 ```
 
-The builder checks the transcribed letters against their positions in the PDF, verifies that every word has a lookup, renders the page images, and precomputes the word and sentence hit areas. Commit the generated files alongside the edited content.
+Only text and embedded raster images are imported. The source HTML is parsed in an inert template. The reader creates its own page elements. Illustrations are resized on upload. Immutable page documents are staged first, and the shelf entry and vocabulary are published together. A failed import can be retried with the same file. Published filenames are unique.
 
-## Credits
+## Development and deployment
 
-**Credits and licenses** in the footer opens the current story’s attribution and links to its StoryWeaver edition, attribution file, and complete original PDF. On the library page it lists all six stories. The PDFs contain the individual illustration credits and the publishers’ end matter. The reader adds English learning aids and uses cropped illustrations in the library. The stories and illustrations are shared under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Local font licenses are included in `assets/fonts/`.
+Run `npm ci`, `npm run build`, and `npm test`. The build reads the bundled `content/*.html` exports and the word readings in `content/words.tsv`. It writes the static reader data, optimized illustrations, and bundled Firebase code into `assets/`. Push the generated files to `main` to deploy through GitHub Pages. Run a local web server for Google sign-in and remote stories.
+
+Firebase project `alephbetical-11f49` serves the public catalog and remote pages. The library owner is identified by the verified Google account’s Firebase UID in `src/config.mjs` and `firebase/stories.rules.fragment`. Firestore enforces the restriction on the server. The browser configuration is public.
+
+`node tools/configure-firebase.mjs` validates the managed fragment against the current live Firestore rules using an authorized gcloud session. Add `--apply` to publish the merged rules and add the domain in `CNAME` to Firebase Auth. The tool reads the live rules first and preserves other applications’ rules outside the Stories block.
+
+The publishing integration test uses a local Firestore emulator with the Stories fragment inside the database's document scope. Set `FIRESTORE_EMULATOR_HOST` to the loopback emulator address and run `node tests/publishing.mjs`. It checks owner and non-owner access, public reads, incomplete uploads, duplicate publication, and vocabulary reuse.

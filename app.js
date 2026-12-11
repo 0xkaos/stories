@@ -1,6 +1,11 @@
 "use strict";
 
-const { books, entries } = window.STORIES;
+const books = [...window.STORIES.books];
+const pageCache = new Map();
+let catalogRequest;
+let catalogFailed = false;
+let navigation = 0;
+let pageData = null;
 const byId = id => document.getElementById(id);
 const NS = "http://www.w3.org/2000/svg";
 let currentBook = null;
@@ -27,7 +32,7 @@ function icon(name) {
 }
 
 function bookLink(book, page = 1) {
-  return "#read/" + book.slug + "/" + page;
+  return "#read/" + encodeURIComponent(book.slug) + "/" + page;
 }
 
 function hebrew(node) {
@@ -53,18 +58,15 @@ function renderShelf() {
     link.href = bookLink(book);
     const art = element("div", "card-art");
     const image = element("img");
-    image.src = "./assets/" + book.slug + "/preview.webp";
-    image.alt = "";
-    image.loading = "lazy";
-    // Keep the characters' faces in frame when portrait covers become thumbnails.
-    if (book.slug === "tommy-and-tingu") image.style.objectPosition = "center 25%";
-    if (book.slug === "josephs-coat") image.style.objectPosition = "65% center";
-    if (book.slug === "hide-and-seek") image.style.objectPosition = "center 40%";
-    if (book.slug === "foods-and-colors") image.style.objectPosition = "center 46%";
-    art.append(image);
+    if (book.cover) {
+      image.src = book.cover;
+      image.alt = "";
+      image.loading = "lazy";
+      art.append(image);
+    }
     const copy = element("div", "card-copy");
     const meta = element("span", "card-meta");
-    meta.append(icon("page"), book.pages.length + " pages");
+    meta.append(icon("page"), book.count + " pages");
     const bottom = element("div", "card-bottom");
     const arrow = element("span", "card-arrow");
     arrow.append(icon("arrow"));
@@ -75,17 +77,39 @@ function renderShelf() {
   }
 }
 
-function route() {
-  const [, slug, requested] = location.hash.match(/^#read\/([a-z-]+)(?:\/(\d+))?$/) || [];
-  const book = books.find(item => item.slug === slug);
+function loadCatalog() {
+  if (location.protocol === "file:") return Promise.resolve();
+  if (catalogRequest) return catalogRequest;
+  byId("catalog-error").hidden = true;
+  catalogRequest = Promise.resolve().then(() => window.StoryCloud.catalog()).then(rows => {
+    for (const book of rows) {
+      if (!books.some(existing => book.slug === existing.slug)) books.push(book);
+    }
+    catalogFailed = false;
+    renderShelf();
+  }).catch(() => {
+    catalogFailed = true;
+    byId("catalog-error").hidden = false;
+  }).finally(() => { catalogRequest = null; });
+  return catalogRequest;
+}
+
+function notice(message, retry = false) {
+  byId("page-notice").hidden = !message;
+  byId("page-notice").querySelector("span").textContent = message;
+  byId("retry-page").hidden = !retry;
+}
+
+async function route() {
+  const turn = ++navigation;
+  const match = location.hash.match(/^#read\/([^/]+)(?:\/(\d+))?$/u);
   const previousBook = currentBook;
   closeLookup();
   if (byId("info").open) byId("info").close();
-  currentBook = book || null;
-  byId("library").hidden = Boolean(book);
-  byId("reader").hidden = !book;
-
-  if (!book) {
+  byId("library").hidden = Boolean(match);
+  byId("reader").hidden = !match;
+  if (!match) {
+    currentBook = null;
     document.title = "Hebrew Story Library · Alephbetical";
     if (previousBook) {
       const link = lastShelfLink?.isConnected ? lastShelfLink : byId("library-title");
@@ -94,76 +118,114 @@ function route() {
     }
     return;
   }
-
-  currentPage = Math.max(1, Math.min(Number(requested) || 1, book.pages.length));
+  let slug;
+  try { slug = decodeURIComponent(match[1]); } catch { slug = ""; }
+  let book = books.find(item => item.slug === slug);
+  pageData = null;
+  byId("story-text").replaceChildren();
+  byId("page-art").hidden = true;
+  if (!book) {
+    currentBook = null;
+    byId("story-en").textContent = "";
+    byId("story-he").textContent = "";
+    byId("workspace").querySelector(".pagination").hidden = true;
+    notice("Loading story…");
+    if (catalogRequest) await catalogRequest;
+    if (turn !== navigation) return;
+    book = books.find(item => item.slug === slug);
+    if (!book) {
+      document.title = "Story unavailable · Alephbetical";
+      notice(catalogFailed ? "Couldn’t load this story." : "This story is no longer in the library.", catalogFailed);
+      return;
+    }
+  }
+  currentBook = book;
+  currentPage = Math.max(1, Math.min(Number(match[2]) || 1, book.count));
+  const pageIndex = currentPage - 1;
   if (location.hash !== bookLink(book, currentPage)) history.replaceState(null, "", bookLink(book, currentPage));
   if (book !== previousBook) {
     byId("story-en").textContent = book.en;
     byId("story-he").textContent = book.he;
-    byId("page-number").replaceChildren(...book.pages.map((_, index) =>
-      new Option((index + 1) + " / " + book.pages.length, index + 1)));
-    byId("reader").style.setProperty("--page-ratio", book.size[0] / book.size[1]);
+    byId("page-number").replaceChildren(...Array.from({length: book.count}, (_, i) =>
+      new Option((i + 1) + " / " + book.count, i + 1)));
     byId("story-title").focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
-
-  const page = book.pages[currentPage - 1];
-  byId("page-art").src = "./assets/" + book.slug + "/" + currentPage + ".webp";
-  byId("page-art").alt = page.alt || "Text-only page";
+  byId("workspace").querySelector(".pagination").hidden = false;
   byId("page-number").value = String(currentPage);
   byId("prev").disabled = currentPage === 1;
-  byId("next").disabled = currentPage === book.pages.length;
-  const status = book.en + " · Page " + currentPage + " of " + book.pages.length;
+  byId("next").disabled = currentPage === book.count;
+  byId("translation-mode").hidden = true;
+  const status = book.en + " · Page " + currentPage + " of " + book.count;
   document.title = status + " · Alephbetical";
   byId("page-status").textContent = status;
-  renderHotspots();
+  const id = book.pageIds?.[pageIndex];
+  let page = book.pages?.[pageIndex] || pageCache.get(id);
+  if (!page) {
+    notice("Loading page…");
+    try {
+      page = await window.StoryCloud.page(book, pageIndex);
+      pageCache.set(id, page);
+    } catch {
+      if (turn === navigation) notice("Couldn’t load this page.", true);
+      return;
+    }
+  }
+  if (turn !== navigation) return;
+  pageData = page;
+  notice("");
+  if (page.image) {
+    byId("page-art").src = page.image;
+    byId("page-art").alt = page.alt;
+    byId("page-art").hidden = false;
+  }
+  renderText();
   if (previousBook === book && byId("workspace").getBoundingClientRect().top < -20) {
     byId("workspace").scrollIntoView({ block: "start" });
   }
 }
 
 function goToPage(number) {
-  if (currentBook && number >= 1 && number <= currentBook.pages.length) {
-    location.hash = bookLink(currentBook, number);
-  }
+  if (currentBook && number >= 1 && number <= currentBook.count) location.hash = bookLink(currentBook, number);
 }
 
-function addHotspot(box, sentenceIndex, wordIndex, label, continuation = false) {
-  const button = element("button", "hotspot", continuation ? "" : label);
-  button.type = "button";
-  button.dataset.sentence = sentenceIndex;
-  if (wordIndex !== null) button.dataset.word = wordIndex;
-  if (continuation) button.tabIndex = -1;
-  button.setAttribute("aria-haspopup", "dialog");
-  button.setAttribute("aria-label", label);
-  const [x, y, width, height] = box;
-  Object.assign(button.style, {
-    left: x + "%", top: y + "%", width: width + "%", height: height + "%"
-  });
-  byId("hotspots").append(button);
-}
-
-function renderHotspots() {
-  const { sentences } = currentBook.pages[currentPage - 1];
+function renderText() {
+  if (!pageData) return;
   const words = mode === "word";
-  byId("hotspots").replaceChildren();
+  const text = byId("story-text");
+  text.replaceChildren();
+  text.classList.toggle("cover-title", currentPage === 1 && pageData.sentences.length === 1);
   byId("word-mode").setAttribute("aria-pressed", words);
   byId("line-mode").setAttribute("aria-pressed", !words);
-  byId("translation-mode").hidden = !sentences.length;
-
-  sentences.forEach((sentence, s) => {
+  byId("translation-mode").hidden = !pageData.sentences.length;
+  pageData.sentences.forEach((sentence, s) => {
+    const line = element("p", "passage");
     if (words) {
-      sentence.words.forEach((word, w) => addHotspot(word.box, s, w, word.text));
+      sentence.words.forEach((word, w) => {
+        if (w) line.append(" ");
+        if (!word.reading) { line.append(word.text); return; }
+        const button = element("button", "lookup-word", word.text);
+        button.type = "button";
+        button.dataset.sentence = s;
+        button.dataset.word = w;
+        button.setAttribute("aria-haspopup", "dialog");
+        line.append(button);
+      });
     } else {
-      sentence.boxes.forEach((box, line) => addHotspot(box, s, null, sentence.he, line > 0));
+      const button = element("button", "lookup-line", sentence.he);
+      button.type = "button";
+      button.dataset.sentence = s;
+      button.setAttribute("aria-haspopup", "dialog");
+      line.append(button);
     }
+    text.append(line);
   });
 }
 
 function setMode(newMode) {
   closeLookup();
   mode = newMode;
-  renderHotspots();
+  renderText();
 }
 
 function positionLookup() {
@@ -197,12 +259,13 @@ function showLookup(anchor) {
   closeLookup();
   const group = anchor.dataset.sentence;
   const index = anchor.dataset.word;
-  const sentence = currentBook.pages[currentPage - 1].sentences[group];
+  const sentence = pageData.sentences[group];
   let text = sentence.he, reading = sentence.reading, meaning = sentence.en;
   if (index !== undefined) {
     const word = sentence.words[index];
     text = word.text.replace(/^[״"“]+|[.,!?…:״"”]+$/gu, "");
-    [reading, meaning] = entries[word.entry];
+    reading = word.reading;
+    meaning = word.en;
   }
   byId("lookup-kind").textContent = index === undefined ? "Sentence translation" : "Word lookup";
   byId("lookup-he").textContent = text;
@@ -218,42 +281,19 @@ function showLookup(anchor) {
   byId("dismiss-lookup").focus({ preventScroll: true });
 }
 
-function creditLink(label, url) {
-  const link = element("a", "", label);
-  link.href = url;
-  return link;
-}
-
-function showInfo(kind) {
+function showInfo() {
   closeLookup();
   const body = byId("info-body");
   body.replaceChildren();
-  if (kind === "guide") {
-    byId("info-title").textContent = "Reading guide";
-    const sections = [
-      ["Read a page", "Choose a story from the library. Use Previous, Next, or the page menu to move through its original illustrated pages."],
-      ["Look up a word", "Read the Hebrew from right to left. Select a word on the illustrated page to see its English meaning and transliteration. You can also use Tab to reach a word and Enter to open it."],
-      ["Translate a sentence", "Choose Sentences beside the page selector, then select a line on the page. If a sentence wraps, either line opens the full translation."],
-      ["Read the transliteration", "The letters kh sound like the end of Bach, ts like the end of cats, and sh like the start of ship. An apostrophe between vowels marks a break between syllables."]
-    ];
-    for (const [title, description] of sections) {
-      body.append(element("h3", "", title), element("p", "", description));
-    }
-  } else {
-    const selected = currentBook ? [currentBook] : books;
-    byId("info-title").textContent = selected.length === 1 ? "Story credits" : "Credits and licenses";
-    const note = element("p", "", "These StoryWeaver editions are shared under ");
-    note.append(creditLink("Creative Commons Attribution 4.0", "https://creativecommons.org/licenses/by/4.0/"), ". The reader adds English glosses and transliterations and crops illustrations for the library. Each original PDF includes the publisher’s full page-by-page illustration credits.");
-    body.append(note);
-    for (const book of selected) {
-      const section = element("section");
-      const citation = element("p", "", book.citation);
-      citation.dir = "ltr";
-      const links = element("div", "credit-links");
-      links.append(creditLink("Original PDF", "./" + book.pdf), creditLink("Attribution text", "./" + book.attribution), creditLink("StoryWeaver edition", book.source));
-      section.append(element("h3", "", book.en), citation, links);
-      body.append(section);
-    }
+  byId("info-title").textContent = "Reading guide";
+  const sections = [
+    ["Read a page", "Choose a story from the library. Use Previous, Next, or the page menu to move through its original illustrated pages."],
+    ["Look up a word", "Read the Hebrew from right to left. Select a word on the illustrated page to see its English meaning and transliteration. You can also use Tab to reach a word and Enter to open it."],
+    ["Translate a sentence", "Choose Sentences beside the page selector, then select a line on the page. If a sentence wraps, either line opens the full translation."],
+    ["Read the transliteration", "The letters kh sound like the end of Bach, ts like the end of cats, and sh like the start of ship. An apostrophe between vowels marks a break between syllables."]
+  ];
+  for (const [title, description] of sections) {
+    body.append(element("h3", "", title), element("p", "", description));
   }
   byId("info").showModal();
   byId("info").scrollTop = 0;
@@ -271,7 +311,7 @@ byId("clear-search").addEventListener("click", () => {
 });
 document.addEventListener("click", event => {
   const help = event.target.closest("[data-info]");
-  if (help) showInfo(help.dataset.info);
+  if (help) showInfo();
   const selected = event.target.closest("[data-sentence]");
   if (selected) showLookup(selected);
   const link = event.target.closest('#library a[href^="#read/"]');
@@ -310,5 +350,11 @@ document.addEventListener("keydown", event => {
 window.addEventListener("resize", positionLookup);
 window.addEventListener("scroll", positionLookup, { passive: true });
 window.addEventListener("hashchange", route);
+byId("retry-catalog").addEventListener("click", loadCatalog);
+byId("retry-page").addEventListener("click", async () => {
+  if (!currentBook) await loadCatalog();
+  route();
+});
 renderShelf();
+loadCatalog();
 route();

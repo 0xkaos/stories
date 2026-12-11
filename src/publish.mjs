@@ -1,0 +1,50 @@
+import { collection, doc, getDoc, getDocs, setDoc, runTransaction } from "firebase/firestore/lite";
+import { vocabulary, compilePage, wordKey } from "./format.mjs";
+
+export async function knownWords(db, seeds) {
+  const glossary = new Map();
+  const lists = await getDocs(collection(db, "storyWordLists"));
+  for (const list of lists.docs) {
+    for (const [key, entry] of JSON.parse(list.data().body)) glossary.set(key, entry);
+  }
+  for (const book of seeds) for (const page of book.pages) for (const line of page.sentences) {
+    for (const word of line.words) if (word.reading) glossary.set(wordKey(word.text), {reading: word.reading, en: word.en});
+  }
+  return glossary;
+}
+
+export async function digest(body) {
+  const buffer = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body));
+  return Array.from(new Uint8Array(buffer), byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+export async function publishStory(db, book, glossary, makeImage, progress) {
+  const story = doc(db, "storyLibrary", book.slug);
+  const wordList = doc(db, "storyWordLists", book.slug);
+  if ((await getDoc(story)).exists()) throw new Error("A story with this filename is already published.");
+  const pageIds = [];
+  let cover = "";
+  for (const [index, source] of book.pages.entries()) {
+    progress(`Preparing page ${index + 1} of ${book.pages.length}…`);
+    const page = compilePage(source, glossary);
+    if (page.image) {
+      if (index === 0) cover = await makeImage(page.image, 420);
+      page.image = await makeImage(page.image, 1400);
+    }
+    const body = JSON.stringify(page);
+    if (new Blob([body]).size > 990000) throw new Error(`Page ${index + 1} is too large for a Firestore document. Split its text or use a smaller image.`);
+    const id = await digest(body);
+    // Content-addressed staging makes retries idempotent and keeps partial imports off the shelf.
+    await setDoc(doc(story, "pages", id), {body});
+    pageIds.push(id);
+  }
+  const words = [...vocabulary(book).keys()].map(key => [key, glossary.get(key)]);
+  const body = JSON.stringify(words);
+  if (new Blob([body]).size > 990000) throw new Error("The vocabulary list is too large for a single book.");
+  progress("Publishing…");
+  await runTransaction(db, async transaction => {
+    if ((await transaction.get(story)).exists()) throw new Error("This story has already been published.");
+    transaction.set(wordList, {body});
+    transaction.set(story, {en: book.en, he: book.he, cover, pageIds});
+  });
+}

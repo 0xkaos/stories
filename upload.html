@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex"><meta name="theme-color" content="#faf9f5">
+  <title>Add a story · Alephbetical</title>
+  <link rel="icon" href="./assets/book.svg" type="image/svg+xml"><link rel="stylesheet" href="./styles.css">
+  <script defer src="./assets/stories.js"></script><script defer src="./assets/upload.js"></script>
+</head>
+<body>
+  <header class="masthead"><div class="shell mast-inner">
+    <a class="wordmark" href="./"><img src="./assets/book.svg" alt="" width="39" height="40"><span>Alephbetical</span></a>
+    <a href="./" class="back-link">Story library</a>
+  </div></header>
+  <main class="shell upload">
+    <h1>Add a story</h1>
+    <p id="auth-state" role="status">Checking sign-in…</p>
+    <button id="login" class="primary" hidden>Sign in with Google</button>
+    <button id="logout" class="text-button" hidden>Sign out</button>
+    <section id="upload-form" hidden aria-label="Upload a generated story">
+      <label class="file-label" for="story-file">Generated story HTML</label>
+      <input id="story-file" type="file" accept=".html,.htm,text/html">
+      <p id="status" role="status"></p>
+      <form id="review" hidden>
+        <img id="preview" alt="" hidden>
+        <h2 id="preview-title"></h2><p id="preview-he" dir="rtl" lang="he"></p>
+        <p id="summary"></p>
+        <div id="new-words"></div>
+        <button class="primary" type="submit" id="publish">Publish story</button>
+      </form>
+      <a id="read-story" class="text-button" hidden>Read this story</a>
+    </section>
+  </main>
+</body>
+</html>
