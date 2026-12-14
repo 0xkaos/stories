@@ -70,7 +70,10 @@ function renderShelf() {
     meta.append(icon("page"), book.count + " pages");
     const bottom = element("div", "card-bottom");
     const arrow = element("span", "card-arrow");
-    arrow.append(icon("arrow"));
+    bottom.dir = "rtl";
+    const forward = icon("arrow");
+    forward.classList.add("reverse");
+    arrow.append(forward);
     bottom.append(hebrew(element("span", "card-he", book.he)), arrow);
     copy.append(meta, element("h3", "", book.en), bottom);
     link.append(art, copy);
@@ -286,7 +289,7 @@ function showInfo() {
   body.replaceChildren();
   byId("info-title").textContent = "Reading guide";
   const sections = [
-    ["Read a page", "Choose a story from the library. Use Previous, Next, or the page menu to move through its original illustrated pages."],
+    ["Read a page", "Choose a story from the library. Turn pages from right to left. Next and the left arrow key move forward. Previous and the right arrow key take you back. The page menu jumps to a specific page."],
     ["Look up a word", "Read the Hebrew from right to left. Select a word on the illustrated page to see its English meaning and transliteration. You can also use Tab to reach a word and Enter to open it."],
     ["Translate a sentence", "Choose Sentences beside the page selector, then select a line on the page. If a sentence wraps, either line opens the full translation."],
     ["Read the transliteration", "The letters kh sound like the end of Bach, ts like the end of cats, and sh like the start of ship. An apostrophe between vowels marks a break between syllables."]
@@ -343,7 +346,7 @@ document.addEventListener("keydown", event => {
       event.altKey || event.metaKey || event.ctrlKey || event.target.closest("select,input,textarea")) return;
   if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
     event.preventDefault();
-    goToPage(currentPage + (event.key === "ArrowRight" ? 1 : -1));
+    goToPage(currentPage + (event.key === "ArrowLeft" ? 1 : -1));
   }
 });
 window.addEventListener("resize", positionLookup);

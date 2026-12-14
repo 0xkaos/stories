@@ -1,6 +1,6 @@
 # Alephbetical Hebrew story library
 
-Read **Ready for School** and **A Ride to School** at [stories.alephbetical.com](https://stories.alephbetical.com/). Select Hebrew text to open its English translation and transliteration. Switch between **Words** and **Sentences** beside the page selector. Lookup data is computed before publication. The two bundled stories also work offline from `index.html`.
+Read **Ready for School** and **A Ride to School** at [stories.alephbetical.com](https://stories.alephbetical.com/). Select Hebrew text to open its English translation and transliteration. Switch between **Words** and **Sentences** beside the page selector. Lookup data is computed before publication. The two bundled stories also work offline from `index.html`. Turn pages right to left with **Next** (left arrow) and **Previous** (right arrow). The **Hebrew font** selector in the footer applies to the shelf, story text, and Hebrew lookups. Its five typefaces are bundled locally.
 
 ## Add a story remotely
 

@@ -1,17 +1,32 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex"><meta name="theme-color" content="#faf9f5">
+    <meta charset="utf-8">
+    <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="./assets/site.css">
+    <script defer src="./assets/theme.js"></script><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex"><meta name="theme-color" content="#f5f8fc">
   <title>Add a story · Alephbetical</title>
-  <link rel="icon" href="./assets/book.svg" type="image/svg+xml"><link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./assets/fonts/study-fonts.css"><link rel="stylesheet" href="./styles.css">
+  <script defer src="./assets/reader-font.js"></script>
   <script defer src="./assets/stories.js"></script><script defer src="./assets/upload.js?v=2"></script>
 </head>
 <body>
-  <header class="masthead"><div class="shell mast-inner">
-    <a class="wordmark" href="./"><img src="./assets/book.svg" alt="" width="39" height="40"><span>Alephbetical</span></a>
-    <a href="./" class="back-link">Story library</a>
-  </div></header>
+  <header class="site-header" lang="en" dir="ltr">
+    <div class="site-header__inner">
+      <a class="brand" href="https://alephbetical.com/" aria-label="Alephbetical home"><img src="./assets/favicon.svg" alt="" width="32" height="32"><strong>Alephbetical</strong></a>
+      <nav class="site-nav" aria-label="Alephbetical sites">
+        <a href="https://flashcards.alephbetical.com/">Flashcards</a>
+        <a href="https://verbs.alephbetical.com/">Verbs</a>
+        <a href="https://phrases.alephbetical.com/">Phrases</a>
+        <a href="./index.html#library" aria-current="location">Stories</a>
+      </nav>
+      <div class="site-tools">
+        <a class="site-tool" href="./index.html#library">Story library</a>
+        <button class="site-tool" id="theme-toggle" type="button" aria-label="Dark theme" aria-pressed="false"><span aria-hidden="true">◐</span> Theme</button>
+      </div>
+    </div>
+  </header>
   <main class="shell upload">
     <h1>Add a story</h1>
     <p id="auth-state" role="status">Checking sign-in…</p>
@@ -24,6 +39,7 @@
       <p id="status" role="status"></p>
       <form id="review" hidden>
         <img id="preview" alt="" hidden>
+        <label class="study-font-setting">Hebrew font <select id="hebrew-font"><option>Noto Serif</option></select></label>
         <h2 id="preview-title"></h2><p id="preview-he" dir="rtl" lang="he"></p>
         <p id="summary"></p>
         <div id="new-words"></div>

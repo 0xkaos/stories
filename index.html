@@ -1,13 +1,18 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
+    <meta charset="utf-8">
+    <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="./assets/site.css">
+    <script defer src="./assets/theme.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#faf9f5">
+  <meta name="theme-color" content="#f5f8fc">
   <meta name="description" content="Read illustrated beginner Hebrew stories with instant English translations and transliterations for every word and sentence.">
   <title>Hebrew Story Library · Alephbetical</title>
-  <link rel="icon" href="./assets/book.svg" type="image/svg+xml">
+
+  <link rel="stylesheet" href="./assets/fonts/study-fonts.css">
   <link rel="stylesheet" href="./styles.css">
+  <script defer src="./assets/reader-font.js"></script>
   <script defer src="./assets/stories.js"></script>
   <script defer src="./assets/cloud.js"></script>
   <script defer src="./app.js"></script>
@@ -26,16 +31,19 @@
     <symbol id="glyph-external" viewBox="0 0 24 24"><path d="M13 4h7v7m0-7-10 10M10 6H5v13h13v-5"/></symbol>
   </svg>
   <a href="#main" class="skip">Skip to content</a>
-  <header class="masthead">
-    <div class="shell mast-inner">
-      <a class="wordmark" href="#library" aria-label="Alephbetical story library">
-        <img src="./assets/book.svg" alt="" width="39" height="40">
-        <span>Alephbetical</span>
-      </a>
-      <nav aria-label="Main navigation">
-        <a class="nav-item current" href="#library"><svg class="icon"><use href="#glyph-shelf"/></svg><span>Story library</span></a>
-        <button class="nav-item" type="button" data-info="guide"><svg class="icon"><use href="#glyph-help"/></svg><span>Reading guide</span></button>
+  <header class="site-header" lang="en" dir="ltr">
+    <div class="site-header__inner">
+      <a class="brand" href="https://alephbetical.com/" aria-label="Alephbetical home"><img src="./assets/favicon.svg" alt="" width="32" height="32"><strong>Alephbetical</strong></a>
+      <nav class="site-nav" aria-label="Alephbetical sites">
+        <a href="https://flashcards.alephbetical.com/">Flashcards</a>
+        <a href="https://verbs.alephbetical.com/">Verbs</a>
+        <a href="https://phrases.alephbetical.com/">Phrases</a>
+        <a href="#library" aria-current="page">Stories</a>
       </nav>
+      <div class="site-tools">
+        <button type="button" class="site-tool" data-info="guide" aria-label="Reading guide"><svg class="icon"><use href="#glyph-help"/></svg><span>Reading guide</span></button>
+        <button class="site-tool" id="theme-toggle" type="button" aria-label="Dark theme" aria-pressed="false"><span aria-hidden="true">◐</span> Theme</button>
+      </div>
     </div>
   </header>
   <main id="main" class="shell" tabindex="-1">
@@ -50,7 +58,7 @@
           <h2>Ready for School</h2>
           <p class="featured-he" lang="he" dir="rtl">מוּכָן לְבֵית הַסֵּפֶר</p>
           <p class="blurb">Itai packs his school bag. His dog Lavi has a different plan for the morning.</p>
-          <a class="primary" href="#read/ready-for-school/1">Read story <svg class="icon"><use href="#glyph-arrow"/></svg></a>
+          <a class="primary" href="#read/ready-for-school/1"><svg class="icon reverse"><use href="#glyph-arrow"/></svg> Read story</a>
         </div>
         <div class="feature-art"><img src="./assets/ready-for-school/1.webp" alt="Itai stands by the door with his school bag while Lavi looks up at him." fetchpriority="high"></div>
       </article>
@@ -66,7 +74,7 @@
     </section>
     <section id="reader" hidden aria-labelledby="story-title">
       <div class="reader-heading">
-        <a class="back-link" href="#library"><svg class="icon reverse"><use href="#glyph-arrow"/></svg> All stories</a>
+        <a class="back-link" href="#library">All stories <svg class="icon"><use href="#glyph-arrow"/></svg></a>
         <h1 id="story-title" tabindex="-1"><span id="story-he" dir="rtl" lang="he"></span> <span id="story-en"></span></h1>
       </div>
       <section class="book-view" id="workspace" aria-label="Illustrated story page">
@@ -75,27 +83,27 @@
           <img id="page-art" alt="" hidden>
           <div id="story-text" lang="he" dir="rtl"></div>
         </div>
-        <div class="pagination">
-          <button id="prev" type="button" class="page-step" aria-label="Previous page"><svg class="icon reverse"><use href="#glyph-chevron"/></svg><span>Previous</span></button>
-          <div class="reader-options">
+        <div class="pagination" dir="rtl">
+          <button id="prev" type="button" class="page-step" aria-label="Previous page" aria-keyshortcuts="ArrowRight"><svg class="icon"><use href="#glyph-chevron"/></svg><span>Previous</span></button>
+          <div class="reader-options" dir="ltr">
             <label class="page-picker"><span class="picker-caption" aria-hidden="true">Page</span><span class="sr-only">Go to page</span><select id="page-number"></select><svg class="icon down"><use href="#glyph-chevron"/></svg></label>
             <div class="modes" id="translation-mode" role="group" aria-label="Translation mode">
               <button id="word-mode" type="button" aria-pressed="true">Words</button>
               <button id="line-mode" type="button" aria-pressed="false">Sentences</button>
             </div>
           </div>
-          <button id="next" type="button" class="page-step" aria-label="Next page"><span>Next</span><svg class="icon"><use href="#glyph-chevron"/></svg></button>
+          <button id="next" type="button" class="page-step" aria-label="Next page" aria-keyshortcuts="ArrowLeft"><span>Next</span><svg class="icon reverse"><use href="#glyph-chevron"/></svg></button>
         </div>
       </section>
       <p aria-live="polite" class="sr-only" id="page-status"></p>
     </section>
     <noscript>Enable JavaScript for word lookup, or read the original bilingual stories: <a href="./content/ready-for-school.html">Ready for School</a> and <a href="./content/a-ride-to-school.html">A Ride to School</a>.</noscript>
   </main>
-  <footer><div class="shell footer-inner"><a href="#library">Story library</a><a href="./upload.html">Add a story</a></div></footer>
+  <footer><div class="shell footer-inner"><a href="#library">Story library</a><label class="study-font-setting">Hebrew font <select id="hebrew-font"><option>Noto Serif</option></select></label><a href="./upload.html">Add a story</a></div></footer>
   <section id="lookup" role="dialog" aria-labelledby="lookup-he" aria-describedby="lookup-en lookup-reading" hidden>
     <div class="popup-head"><span class="eyebrow" id="lookup-kind"></span><button id="dismiss-lookup" class="icon-button" aria-label="Close translation" type="button"><svg class="icon"><use href="#glyph-close"/></svg></button></div>
     <h2 id="lookup-he" dir="rtl" lang="he"></h2>
-    <dl><dt>English</dt><dd id="lookup-en"></dd><dt>Transliteration</dt><dd id="lookup-reading"></dd></dl>
+    <dl><dt>English</dt><dd id="lookup-en" lang="en" dir="ltr"></dd><dt>Transliteration</dt><dd id="lookup-reading" dir="ltr"></dd></dl>
   </section>
   <dialog id="info" aria-labelledby="info-title">
     <div class="modal-top"><h2 id="info-title"></h2><button id="close-info" class="icon-button" type="button" aria-label="Close dialog" autofocus><svg class="icon"><use href="#glyph-close"/></svg></button></div>
