@@ -3,12 +3,12 @@ import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signO
 import { getFirestore, doc, getDoc } from "firebase/firestore/lite";
 import { config, ownerUid } from "./config.mjs";
 import { readExport, readGlossary, vocabulary } from "./format.mjs";
-import { knownWords, publishStory, publishedUploads, removeUpload } from "./publish.mjs";
+import { knownWords, publishStory, publishedUploads, removeUpload, setFeaturedUpload } from "./publish.mjs";
+import wordDefaults from "../content/words.tsv";
 
 const app = initializeApp(config);
 const auth = getAuth(app);
 const db = getFirestore(app);
-const seeds = window.STORIES.books;
 const $ = id => document.getElementById(id);
 let draft = null, selection = 0;
 const status = message => { $("status").textContent = message; };
@@ -26,13 +26,21 @@ function storyLink(slug) {
   $("read-story").hidden = false;
 }
 let listRequest = 0;
+let published = [];
+let savingFeature = false;
 async function refreshPublished(message = "") {
   const request = ++listRequest;
   const list = $("published-list");
+  const picker = $("featured-upload");
+  picker.disabled = true;
   $("published-status").textContent = message || "Loading published uploads…";
   try {
     const rows = await publishedUploads(db);
     if (request !== listRequest) return;
+    published = rows.filter(book => !book.removal);
+    picker.replaceChildren(new Option("None", ""), ...published.map(book =>
+      new Option(book.en + " (" + book.slug + ")", book.slug, false, book.featured)));
+    picker.disabled = savingFeature || !published.length;
     list.replaceChildren();
     for (const book of rows) {
       const row = document.createElement("li");
@@ -70,10 +78,25 @@ async function refreshPublished(message = "") {
   } catch (error) {
     if (request === listRequest) {
       list.replaceChildren();
+      picker.replaceChildren();
+      published = [];
       $("published-status").textContent = [message, "Couldn’t load the list. " + error.message].filter(Boolean).join(" ");
     }
   }
 }
+$("featured-upload").addEventListener("change", async event => {
+  const book = published.find(item => item.slug === event.target.value);
+  savingFeature = true;
+  event.target.disabled = true;
+  $("published-status").textContent = "Saving featured story…";
+  let message;
+  try {
+    await setFeaturedUpload(db, book);
+    message = book ? "Featured story saved." : "Featured story cleared.";
+  } catch (error) { message = "Couldn’t save the featured story. " + error.message; }
+  finally { savingFeature = false; }
+  if (!$("upload-form").hidden) await refreshPublished(message);
+});
 $("refresh-published").addEventListener("click", () => refreshPublished());
 window.addEventListener("pageshow", event => {
   if (event.persisted && !$("upload-form").hidden) refreshPublished();
@@ -88,6 +111,9 @@ onAuthStateChanged(auth, user => {
   $("logout").hidden = !user;
   $("upload-form").hidden = !owner;
   listRequest++;
+  published = [];
+  $("featured-upload").replaceChildren();
+  $("featured-upload").disabled = true;
   $("published-list").replaceChildren();
   $("published-status").textContent = "";
   if (owner) refreshPublished();
@@ -104,7 +130,7 @@ $("logout").addEventListener("click", () => signOut(auth).catch(e => { $("auth-s
 $("download-words").addEventListener("click", async () => {
   $("download-words").disabled = true;
   try {
-    const words = [...await knownWords(db, seeds)].map(([word, entry]) => ({word, reading: entry.reading, en: entry.en}));
+    const words = [...await knownWords(db, wordDefaults)].map(([word, entry]) => ({word, reading: entry.reading, en: entry.en}));
     const url = URL.createObjectURL(new Blob([JSON.stringify(words)], {type: "application/json"}));
     const link = document.createElement("a");
     link.href = url; link.download = "reader-vocabulary.json"; link.click();
@@ -167,13 +193,13 @@ $("story-file").addEventListener("change", async () => {
     // An inert template cannot run scripts, load frames, or attach event handlers.
     template.innerHTML = await file.text();
     const book = readExport(template.content, file.name);
-    if (seeds.some(seed => seed.slug === book.slug) || (await getDoc(doc(db, "storyLibrary", book.slug))).exists()) {
+    if ((await getDoc(doc(db, "storyLibrary", book.slug))).exists()) {
       if (turn !== selection) return;
       status("A story with this filename is already in the library.");
       storyLink(book.slug);
       return;
     }
-    const glossary = await knownWords(db, seeds);
+    const glossary = await knownWords(db, wordDefaults);
     for (const [key, entry] of readGlossary(template.content)) glossary.set(key, entry);
     if (turn !== selection) return;
     const missing = [];

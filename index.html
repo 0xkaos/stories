@@ -13,9 +13,8 @@
   <link rel="stylesheet" href="./assets/fonts/study-fonts.css">
   <link rel="stylesheet" href="./styles.css">
   <script defer src="./assets/reader-font.js"></script>
-  <script defer src="./assets/stories.js"></script>
-  <script defer src="./assets/cloud.js"></script>
-  <script defer src="./app.js"></script>
+  <script defer src="./assets/cloud.js?v=2"></script>
+  <script defer src="./app.js?v=2"></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -52,15 +51,14 @@
         <h1 id="library-title" tabindex="-1">Hebrew story library</h1>
         <p>Illustrated stories for beginners. Tap a Hebrew word or sentence to see its English meaning.</p>
       </div>
-      <article class="feature">
+      <article class="feature" id="featured-story" aria-labelledby="featured-en" hidden>
         <div class="feature-copy">
           <div class="eyebrow"><svg class="icon"><use href="#glyph-bookmark"/></svg> Featured story</div>
-          <h2>Ready for School</h2>
-          <p class="featured-he" lang="he" dir="rtl">מוּכָן לְבֵית הַסֵּפֶר</p>
-          <p class="blurb">Itai packs his school bag. His dog Lavi has a different plan for the morning.</p>
-          <a class="primary" href="#read/ready-for-school/1"><svg class="icon reverse"><use href="#glyph-arrow"/></svg> Read story</a>
+          <h2 id="featured-en"></h2>
+          <p id="featured-he" class="featured-he" lang="he" dir="rtl"></p>
+          <a class="primary" id="featured-link"><svg class="icon reverse"><use href="#glyph-arrow"/></svg> Read story</a>
         </div>
-        <div class="feature-art"><img src="./assets/ready-for-school/1.webp" alt="Itai stands by the door with his school bag while Lavi looks up at him." fetchpriority="high"></div>
+        <div class="feature-art"><img id="featured-cover" alt="" fetchpriority="high"></div>
       </article>
       <section class="collection" aria-labelledby="collection-title">
         <div class="collection-head">
@@ -97,7 +95,7 @@
       </section>
       <p aria-live="polite" class="sr-only" id="page-status"></p>
     </section>
-    <noscript>Enable JavaScript for word lookup, or read the original bilingual stories: <a href="./content/ready-for-school.html">Ready for School</a> and <a href="./content/a-ride-to-school.html">A Ride to School</a>.</noscript>
+    <noscript>Enable JavaScript to load the story library.</noscript>
   </main>
   <footer><div class="shell footer-inner"><a href="#library">Story library</a><label class="study-font-setting">Hebrew font <select id="hebrew-font"><option>Noto Serif</option></select></label><a href="./upload.html">Add a story</a></div></footer>
   <section id="lookup" role="dialog" aria-labelledby="lookup-he" aria-describedby="lookup-en lookup-reading" hidden>

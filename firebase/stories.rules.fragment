@@ -10,16 +10,26 @@
       return !exists(removal) || (!get(removal).data.pending
         && request.resource.data.get('generation', '') == get(removal).data.version);
     }
+    match /storySettings/featured {
+      allow get: if true;
+      allow create, update: if isStoryPublisher()
+        && request.resource.data.keys().hasOnly(['slug'])
+        && request.resource.data.slug is string
+        && request.resource.data.slug.matches('[^/]+')
+        && existsAfter(/databases/$(database)/documents/storyLibrary/$(request.resource.data.slug));
+      allow delete: if isStoryPublisher();
+    }
     match /storyLibrary/{storyId} {
       allow read: if true;
       allow create: if isStoryPublisher()
-        && !(storyId in ['ready-for-school', 'a-ride-to-school'])
         && canPublishGeneration(storyId)
         && request.resource.data.keys().hasOnly(['he', 'en', 'cover', 'pageIds', 'generation'])
         && request.resource.data.he is string && request.resource.data.en is string
         && request.resource.data.cover is string && request.resource.data.pageIds is list
         && request.resource.data.pageIds.size() > 0;
       allow delete: if isStoryPublisher()
+        && (!existsAfter(/databases/$(database)/documents/storySettings/featured)
+          || getAfter(/databases/$(database)/documents/storySettings/featured).data.slug != storyId)
         && getAfter(/databases/$(database)/documents/storyRemovals/$(storyId)).data.pending == true;
       match /pages/{pageId} {
         allow get: if isStoryPublisher() || (exists(/databases/$(database)/documents/storyLibrary/$(storyId))

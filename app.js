@@ -1,7 +1,6 @@
 "use strict";
 
-const bundledBooks = window.STORIES.books;
-let books = bundledBooks;
+let books = null;
 const pageCache = new Map();
 let catalogRequest;
 let catalogFailed = false;
@@ -46,13 +45,28 @@ function searchText(value) {
   return value.normalize("NFKD").toLowerCase().replace(/[\u0591-\u05c7’'\-]/g, "").trim();
 }
 
+function renderFeatured(book) {
+  byId("featured-story").hidden = !book;
+  if (!book) return;
+  byId("featured-en").textContent = book.en;
+  byId("featured-he").textContent = book.he;
+  byId("featured-link").href = bookLink(book);
+  const image = byId("featured-cover");
+  image.parentElement.hidden = !book.cover;
+  if (book.cover) image.src = book.cover;
+  else image.removeAttribute("src");
+}
+
 function renderShelf() {
+  if (!books) return;
   const query = searchText(byId("search").value);
   const matches = books.filter(book => [book.en, book.he].some(title => searchText(title).includes(query)));
   const shelf = byId("shelf");
   shelf.replaceChildren();
   byId("count").textContent = matches.length + (matches.length === 1 ? " story" : " stories");
   byId("empty").hidden = matches.length > 0;
+  byId("empty").querySelector("p").textContent = books.length ? "No stories match your search." : "No stories have been published yet.";
+  byId("clear-search").hidden = !books.length;
 
   for (const book of matches) {
     const link = element("a", "card");
@@ -82,15 +96,17 @@ function renderShelf() {
 }
 
 function loadCatalog() {
-  if (location.protocol === "file:") return Promise.resolve();
   if (catalogRequest) return catalogRequest;
   byId("catalog-error").hidden = true;
+  if (!books) byId("count").textContent = "Loading stories…";
   catalogRequest = Promise.resolve().then(() => window.StoryCloud.catalog()).then(rows => {
-    books = bundledBooks.concat(rows.filter(book => !bundledBooks.some(seed => seed.slug === book.slug)));
+    books = rows;
     catalogFailed = false;
+    renderFeatured(books.find(book => book.featured));
     renderShelf();
   }).catch(() => {
     catalogFailed = true;
+    if (!books) byId("count").textContent = "";
     byId("catalog-error").hidden = false;
   }).finally(() => { catalogRequest = null; });
   return catalogRequest;
@@ -122,7 +138,7 @@ async function route() {
   }
   let slug;
   try { slug = decodeURIComponent(match[1]); } catch { slug = ""; }
-  let book = books.find(item => item.slug === slug);
+  let book = books?.find(item => item.slug === slug);
   pageData = null;
   byId("story-text").replaceChildren();
   byId("page-art").hidden = true;
@@ -134,7 +150,7 @@ async function route() {
     notice("Loading story…");
     if (catalogRequest) await catalogRequest;
     if (turn !== navigation) return;
-    book = books.find(item => item.slug === slug);
+    book = books?.find(item => item.slug === slug);
     if (!book) {
       document.title = "Story unavailable · Alephbetical";
       notice(catalogFailed ? "Couldn’t load this story." : "This story is no longer in the library.", catalogFailed);
@@ -161,8 +177,8 @@ async function route() {
   const status = book.en + " · Page " + currentPage + " of " + book.count;
   document.title = status + " · Alephbetical";
   byId("page-status").textContent = status;
-  const id = book.pageIds?.[pageIndex];
-  let page = book.pages?.[pageIndex] || pageCache.get(id);
+  const id = book.pageIds[pageIndex];
+  let page = pageCache.get(id);
   if (!page) {
     notice("Loading page…");
     try {
@@ -362,6 +378,5 @@ byId("retry-page").addEventListener("click", async () => {
   if (!currentBook) await loadCatalog();
   route();
 });
-renderShelf();
 loadCatalog();
 route();

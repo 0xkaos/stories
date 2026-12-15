@@ -9,7 +9,7 @@
   <title>Add a story · Alephbetical</title>
   <link rel="stylesheet" href="./assets/fonts/study-fonts.css"><link rel="stylesheet" href="./styles.css">
   <script defer src="./assets/reader-font.js"></script>
-  <script defer src="./assets/stories.js"></script><script defer src="./assets/upload.js?v=2"></script>
+  <script defer src="./assets/upload.js?v=3"></script>
 </head>
 <body>
   <header class="site-header" lang="en" dir="ltr">
@@ -51,6 +51,9 @@
           <h2 id="published-title">Published uploads</h2>
           <button id="refresh-published" type="button" class="text-button">Refresh</button>
         </div>
+        <label class="featured-setting">Featured story
+          <select id="featured-upload" disabled><option value="">None</option></select>
+        </label>
         <p id="published-status" role="status"></p>
         <ul id="published-list"></ul>
       </section>

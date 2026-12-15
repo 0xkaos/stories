@@ -1,17 +1,17 @@
-import { collection, doc, getDoc, getDocs, query, where, setDoc, runTransaction } from "firebase/firestore/lite";
+import { collection, doc, getDoc, getDocs, query, where, setDoc, deleteDoc, runTransaction } from "firebase/firestore/lite";
 import { vocabulary, compilePage, wordKey } from "./format.mjs";
+import { catalog, featuredRef } from "./catalog.mjs";
 
-export async function knownWords(db, seeds) {
+export async function knownWords(db, defaults) {
   const glossary = new Map();
+  for (const line of defaults.split(/\r?\n/)) {
+    if (!line || line.startsWith("#")) continue;
+    const [word, reading, en] = line.split("\t");
+    glossary.set(wordKey(word), {reading, en});
+  }
   const lists = await getDocs(collection(db, "storyWordLists"));
   for (const list of lists.docs) {
     for (const [key, entry] of JSON.parse(list.data().body)) glossary.set(key, entry);
-  }
-  for (const book of seeds) for (const page of book.pages) for (const line of page.sentences) {
-    for (const word of line.words) {
-      const key = wordKey(word.text);
-      if (word.reading && !word.contextual && !glossary.has(key)) glossary.set(key, {reading: word.reading, en: word.en});
-    }
   }
   return glossary;
 }
@@ -65,7 +65,7 @@ export async function publishStory(db, book, glossary, makeImage, progress) {
 
 export async function publishedUploads(db) {
   const [stories, removals] = await Promise.all([
-    getDocs(collection(db, "storyLibrary")),
+    catalog(db, {requireSelection: true}),
     getDocs(query(collection(db, "storyRemovals"), where("pending", "==", true)))
   ]);
   const rows = new Map();
@@ -73,11 +73,22 @@ export async function publishedUploads(db) {
     const { en, version } = row.data();
     rows.set(row.id, {slug: row.id, en, removal: version});
   }
-  for (const row of stories.docs) {
-    const { en, he, pageIds, generation = "" } = row.data();
-    rows.set(row.id, {slug: row.id, en, he, count: pageIds.length, generation});
+  for (const {slug, en, he, count, generation, featured} of stories) {
+    rows.set(slug, {slug, en, he, count, generation, featured});
   }
   return [...rows.values()].sort((a, b) => a.en.localeCompare(b.en) || a.slug.localeCompare(b.slug));
+}
+
+export async function setFeaturedUpload(db, book) {
+  const featured = featuredRef(db);
+  if (!book) return deleteDoc(featured);
+  await runTransaction(db, async transaction => {
+    const story = (await transaction.get(doc(db, "storyLibrary", book.slug))).data();
+    if (!story || (story.generation || "") !== book.generation) {
+      throw new Error("This upload has changed. Choose a story from the refreshed list.");
+    }
+    transaction.set(featured, {slug: book.slug});
+  });
 }
 
 export async function removeUpload(db, book) {
@@ -90,6 +101,8 @@ export async function removeUpload(db, book) {
       if (!manifest || (manifest.generation || "") !== book.generation) {
         throw new Error("This listing has changed. Refresh the list before removing it.");
       }
+      const featured = featuredRef(db);
+      if ((await transaction.get(featured)).data()?.slug === book.slug) transaction.delete(featured);
       transaction.set(removal, {en: manifest.en, version, pending: true, remaining: [...new Set(manifest.pageIds)]});
       transaction.delete(story);
     });
